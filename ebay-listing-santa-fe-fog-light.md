@@ -47,6 +47,7 @@ Tip: cover or crop the white store sticker on the box ("PO#: SONA..."). It isn't
 | Wattage | 5.7W |
 | Country of Manufacture | Taiwan |
 | Type | Fog Light Assembly |
+| Manufacturer Warranty | No Warranty |
 
 ## Compatibility (vehicle fitment)
 - 2019 Hyundai Santa Fe: Limited, Ultimate (with factory LED fog lights)
