@@ -68,6 +68,8 @@ Replaces OEM 92201-S1100. Partslink HY2592172C.
 
 DOES NOT FIT: halogen fog light models (OEM 92201-S2000), Santa Fe XL, or 2021+ Santa Fe.
 Please check that your original part number is 92201-S1100, or check your VIN, before you buy.
+
+NO WARRANTY.
 ```
 
 ## Pricing
