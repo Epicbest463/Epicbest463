@@ -27,6 +27,7 @@ ol{padding-left:22px;margin:0}li{margin:8px 0}:focus-visible{outline:2px solid v
 <p id="how"></p></section>
 <section><h2>What to do</h2><ol id="guide"></ol></section>
 <section><h2>Orders it placed</h2><div id="orders" class="scroll"></div></section>
+<section><h2>FOMO check</h2><div id="fomo"></div></section>
 <section><h2>Scoreboard</h2>
 <p class="dim">Every combination trades its own fake $100 at the same time. Choose one to follow it above.</p>
 <div id="board" class="scroll"></div></section>
@@ -37,12 +38,13 @@ ol{padding-left:22px;margin:0}li{margin:8px 0}:focus-visible{outline:2px solid v
 <p class="dim">Each order pays a 0.4% fee and 0.2% slippage. Orders are worked out from Binance's public prices, so any that came up while this page was closed are filled in when you return.</p></section>
 </div></main>
 <script id="engine">
-const COINS = ["DOGE", "SHIB", "PEPE", "WIF", "BONK", "BTC"];
+const COINS = ["DOGE", "SHIB", "PEPE", "WIF", "BONK", "BTC", "ETH", "SOL"];
 const BAR = 4 * 3600e3, DAY = 864e5, WARMUP = 200, FEE = 0.004, SLIP = 0.002, CASH = 100;
 const HISTORY = Date.UTC(2024, 3, 1);
 // Practice start. Never move this or edit a strategy's rules once it is running:
 // that would turn new results into hindsight. Add a new strategy with its own start.
-const T0 = Date.UTC(2026, 11, 23, 20);
+const T0 = Date.UTC(2026, 11, 23, 20), T1 = Date.UTC(2026, 11, 24, 0);
+const COIN_START = { ETH: T1, SOL: T1 }; // coins added later start later
 
 function dipRule(c, uptrendOnly) {
   let pos = 0, gain = 0, loss = 0, sum = 0;
@@ -58,7 +60,13 @@ function dipRule(c, uptrendOnly) {
     return pos;
   });
 }
-// rule(closes) -> 1 (hold the coin) or 0 (hold cash) per candle, using only that candle and earlier
+// Same dip rule on daily closes: only the candle that ends at 00:00 UTC can change its mind.
+function dailyDip(c, times) {
+  const ends = times.map(t => (t + BAR) % DAY === 0), daily = dipRule(c.filter((_, i) => ends[i]), false);
+  let n = 0, pos = 0;
+  return c.map((_, i) => { if (ends[i]) pos = daily[n++]; return pos; });
+}
+// rule(closes, times) -> 1 (hold the coin) or 0 (hold cash) per candle, using only that candle and earlier
 const STRATEGIES = {
   trend: { name: "Follow the trend", start: T0,
     how: "Holds the coin while its recent average price is above its longer average.",
@@ -78,6 +86,9 @@ const STRATEGIES = {
   dipup: { name: "Buy dips in an uptrend", start: T0,
     how: "Buys smaller dips, but only while the price is above its average of the last 33 days.",
     buy: "Price dipped during an uptrend", sell: "Price bounced back", rule: c => dipRule(c, true) },
+  dipslow: { name: "Buy the dips, daily", start: T1,
+    how: "The same idea as Buy the dips, but it only decides once a day, so it trades less and pays fewer fees.",
+    buy: "Price fell sharply over several days", sell: "Price bounced back", rule: (c, times) => dailyDip(c, times) },
 };
 
 // bars: [time, open, close]. A signal at one candle's close fills at the next candle's open.
@@ -92,18 +103,32 @@ function trade(bars, targets, from, to) {
   return { orders, units, value: cash + units * last, net: cash + units * last * (1 - SLIP) * (1 - FEE) };
 }
 
-function study(bars, key) {
-  const s = STRATEGIES[key], targets = s.rule(bars.map(b => b[2])), hold = bars.map(() => 1);
-  let cut = bars.findIndex(b => b[0] >= s.start); if (cut < 0) cut = bars.length;
+function study(bars, key, coin) {
+  const s = STRATEGIES[key], start = Math.max(s.start, COIN_START[coin] || 0);
+  const targets = s.rule(bars.map(b => b[2]), bars.map(b => b[0])), hold = bars.map(() => 1);
+  let cut = bars.findIndex(b => b[0] >= start); if (cut < 0) cut = bars.length;
   const W = 90 * DAY / BAR; let wins = 0, windows = 0;
   for (let end = cut; end - W >= WARMUP; end -= W) { windows++; if (trade(bars, targets, end - W, end).net > CASH) wins++; }
   const past = trade(bars, targets, WARMUP, cut).net, live = trade(bars, targets, cut, bars.length);
   const holdNet = trade(bars, hold, cut, bars.length).net;
-  const days = Math.max(0, (bars.at(-1)[0] - s.start) / DAY), done = live.orders.filter(o => o.side === "Sell").length;
+  const days = Math.max(0, (bars.at(-1)[0] - start) / DAY), done = live.orders.filter(o => o.side === "Sell").length;
   const pastOK = windows > 0 && past > CASH && wins / windows >= 0.6;
   const enough = days >= 56 && done >= 5, liveOK = enough && live.net > CASH && live.net > holdNet;
   const verdict = liveOK && pastOK ? "Passed both: study it" : !pastOK ? "Failed past test" : enough ? "Failed practice test" : "Passed past test, still practicing";
-  return { key, past, pastHold: trade(bars, hold, WARMUP, cut).net, wins, windows, live, holdNet, days, done, pastOK, liveOK, enough, verdict };
+  return { key, start, past, pastHold: trade(bars, hold, WARMUP, cut).net, wins, windows, live, holdNet, days, done, pastOK, liveOK, enough, verdict };
+}
+
+// What if you bought right after every 15% one-day jump and sold a week later, costs included?
+function chase(bars) {
+  const week = 7 * DAY / BAR, after = i => (bars[i + week][1] / bars[i][1]) * (1 - SLIP) * (1 - FEE) ** 2 / (1 + SLIP) - 1;
+  const jumps = [], any = [];
+  for (let i = 7, free = 0; i + week < bars.length; i++) {
+    any.push(after(i));
+    if (i >= free && bars[i - 1][2] / bars[i - 7][2] >= 1.15) { jumps.push(after(i)); free = i + week; }
+  }
+  const sum = v => { const s = [...v].sort((a, b) => a - b), n = s.length;
+    return { n, wins: s.filter(x => x > 0).length, mid: n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : 0, avg: n ? s.reduce((a, b) => a + b, 0) / n : 0 }; };
+  return { jumps: sum(jumps), any: sum(any) };
 }
 
 async function load(coin, bars = []) {
@@ -140,26 +165,30 @@ function draw() {
   const rank = r => (r.pastOK && r.liveOK ? 2e6 : r.pastOK ? 1e6 : 0) + r.wins / (r.windows || 1) * 1e3 + Math.min(r.past, 999) / 1e3;
   all.sort((a, b) => rank(b) - rank(a));
   const r = all.find(x => pick && x.coin === pick.coin && x.key === pick.strategy) || all[0];
-  const s = STRATEGIES[r.key], bars = data[r.coin], began = Date.now() >= s.start;
+  const s = STRATEGIES[r.key], bars = data[r.coin], began = Date.now() >= r.start;
   $("app").hidden = false;
   $("coin").innerHTML = Object.keys(results).map(c => `<option${c === r.coin ? " selected" : ""}>${c}</option>`).join("");
   $("strategy").innerHTML = Object.entries(STRATEGIES).map(([k, x]) => `<option value="${k}"${k === r.key ? " selected" : ""}>${x.name}</option>`).join("");
   $("value").textContent = usd(r.live.value); $("value").className = "big " + tone(r.live.value);
   $("now").textContent = !began ? `Waiting for the first check. ${r.coin} is at ${price(bars.at(-1)[2])}.`
     : r.live.units ? `Holding ${r.coin}, now at ${price(bars.at(-1)[2])}.` : `In cash, waiting for a reason to buy ${r.coin}.`;
-  const next = Math.max(s.start, bars.at(-1)[0] + BAR);
-  $("next").textContent = `Started with $100.00. Next order check: ${when(next)}. It checks every 4 hours.`;
+  const step = r.key === "dipslow" ? DAY : BAR, next = Math.max(r.start, (Math.floor(bars.at(-1)[0] / step) + 1) * step);
+  $("next").textContent = `Started with $100.00. Next order check: ${when(next)}. It checks ${r.key === "dipslow" ? "once a day" : "every 4 hours"}.`;
   $("how").textContent = s.how;
   const passed = all.filter(x => x.pastOK && x.liveOK), hopeful = all.filter(x => x.pastOK && !x.enough);
   const g = [];
   g.push(`You are following <b>${s.name}</b> on <b>${r.coin}</b>. ${r.pastOK ? "It passed the past test." : `It failed the past test: $100 became ${usd(r.past)} and it won ${r.wins} of ${r.windows} periods. Follow it to learn, not because it looks good.`}`);
-  g.push(!began ? `Come back after ${when(s.start)}. The first orders can go in then.`
+  g.push(!began ? `Come back after ${when(r.start)}. The first orders can go in then.`
     : r.live.orders.length ? `Read the latest order below and its reason. You don't need to place anything.` : `Nothing to do yet. Staying in cash is a decision too.`);
   g.push(r.enough ? `The practice test is finished: ${r.liveOK ? "it passed" : "it did not pass"}.`
     : `Look in about once a week. The practice test needs at least 56 days and 5 completed trades. So far: ${Math.floor(r.days)} days, ${r.done} trades.`);
   g.push(passed.length ? `Worth studying: ${passed.map(x => `${STRATEGIES[x.key].name} on ${x.coin}`).join(", ")}. Real money can still be lost on ${passed.length > 1 ? "these" : "this"}.`
     : `Keep real money out. Nothing has passed both tests${hopeful.length ? `, though ${hopeful.length} of ${all.length} passed the past test and ${hopeful.length > 1 ? "are" : "is"} still practicing` : ""}.`);
   $("guide").innerHTML = g.map(x => `<li>${x}</li>`).join("");
+  const f = chase(bars), pc = v => (v < 0 ? "-" : "+") + Math.abs(v * 100).toFixed(1) + "%";
+  $("fomo").innerHTML = `<p>What happens if you buy ${r.coin} right after it jumps 15% in a day, then sell a week later?</p>` + (f.jumps.n < 5
+    ? `<p>${r.coin} has only done that ${f.jumps.n} time${f.jumps.n === 1 ? "" : "s"} since April 2024, too few to say.</p>`
+    : `<p><b>You would have lost money ${f.jumps.n - f.jumps.wins} of ${f.jumps.n} times.</b> The middle result was ${pc(f.jumps.mid)} and the average was ${pc(f.jumps.avg)}, after costs.</p><p class="dim">Buying at any random time instead: middle result ${pc(f.any.mid)}, average ${pc(f.any.avg)}.</p>`);
   $("orders").innerHTML = r.live.orders.length ? `<table><tr><th>When</th><th>Order</th><th>Price</th><th>Account after</th><th>Why</th></tr>` +
     r.live.orders.slice(-50).reverse().map(o => `<tr><td>${when(o.t)}</td><td>${o.side}</td><td>${price(o.p)}</td><td>${usd(o.v)}</td><td>${s[o.side.toLowerCase()]}</td></tr>`).join("") + "</table>" : `<p class="dim">No orders yet.</p>`;
   $("board").innerHTML = `<table><tr><th>Strategy</th><th>Practice balance</th><th>Past test: $100 became</th><th>90-day periods won</th><th>Result</th></tr>` +
@@ -169,7 +198,7 @@ async function refresh() {
   if (busy) return; busy = true;
   const failed = [];
   await Promise.all(COINS.map(async c => {
-    try { data[c] = await load(c, data[c] ? [...data[c]] : []); results[c] = Object.keys(STRATEGIES).map(k => study(data[c], k)); }
+    try { data[c] = await load(c, data[c] ? [...data[c]] : []); results[c] = Object.keys(STRATEGIES).map(k => study(data[c], k, c)); }
     catch (e) { failed.push(c); console.warn(c, e); }
   }));
   busy = false;

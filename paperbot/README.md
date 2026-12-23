@@ -5,10 +5,11 @@ Trades fake money on real prices. It cannot place real orders.
 ## The app
 
 Open `app.html` in a browser. Nothing to install. It places practice orders for
-4 strategies on 6 coins, explains each one, and scores them against a past test and
+5 strategies on 8 coins, explains each one, and scores them against a past test and
 a practice test on new prices.
 
-Practice started 2026-12-23 20:00 UTC. Do not move that date or edit a running
+Practice started 2026-12-23 20:00 UTC (ETH, SOL and the daily dip strategy: 2026-12-24
+00:00 UTC). Do not move that date or edit a running
 strategy's rules, since that turns new results into hindsight. Add new strategies
 with their own `start`.
 
