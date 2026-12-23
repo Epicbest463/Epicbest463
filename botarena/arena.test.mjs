@@ -30,3 +30,8 @@ test("passing needs all four past checks plus 8 weeks of live practice", () => {
   assert.equal(e.judge(r(60, 55, 60), h, bar, 3).status, "trial"); assert.equal(e.judge(r(60, 55, 60), h, bar, 60).status, "passed"); assert.equal(e.judge(r(60, 55, 60, 2), h, bar, 60).status, "trial");
   assert.equal(e.judge(r(60, 55, 48), h, bar, 60).status, "failed"); assert.equal(e.judge(r(60, 48, 60), h, bar, 60).status, "failed");
 });
+test("daily winners: full days only, ties share, no gain means no winner", () => {
+  const H = 4 * 3600e3, c = (...v) => [50, ...v.flatMap(x => Array(6).fill(x))], cur = { a: c(55, 55, 50), b: c(55, 56, 50), cash: c(50, 50, 50) };
+  const p = e.podium(cur, 18, e.START + 18 * H); assert.equal(p.days, 3); assert.deepEqual(p.wins, { a: 1, b: 2 }); assert.deepEqual(p.log[0].first.sort(), ["a", "b"]); assert.deepEqual(p.log[2].first, []);
+  assert.equal(e.podium(cur, 18, e.START + 17.5 * H).days, 2); assert.equal(e.podium(cur, 0, e.START - 1).days, 0);
+});

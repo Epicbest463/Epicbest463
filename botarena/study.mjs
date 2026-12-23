@@ -9,3 +9,9 @@ console.log(new Date().toISOString(), "fees:", fee, "| from", new Date(m.BTC.t[W
 const rows = e.BOTS.map(b => ({ b, p: res(b.id, "past"), r: res(b.id, "recent"), l: W.live[1] > W.live[0] ? res(b.id, "live") : null }));
 rows.sort((x, y) => y.p.net * y.r.net - x.p.net * x.r.net);
 for (const { b, p, r, l } of rows) console.log(b.name.padEnd(19), "past", $(p.net), `${p.up}/8 coins up`, `${p.done} trades`.padStart(11), " recent", $(r.net), `${r.up}/8`, ` live ${l ? $(l.net) + ` ${l.done} trades` : "not started"}`);
+if (W.live[1] > W.live[0]) {
+  const name = id => e.BOTS.find(b => b.id === id).name, d = e.podium(Object.fromEntries(rows.filter(x => x.b.family !== "Yardsticks").map(x => [x.b.id, x.l.curve])), W.live[1] - W.live[0], Date.now());
+  console.log("\nDAILY WINNERS (biggest gain that UTC day)");
+  for (const x of d.log) console.log(new Date(x.t).toISOString().slice(0, 10), x.top.map(t => `${name(t.id)} +${(t.gain * 100).toFixed(2)}%`).join(", ") || "nobody made money");
+  console.log("MOST 1ST PLACES:", Object.entries(d.wins).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${name(id)} ${n}`).join(", ") || "none yet");
+}

@@ -202,6 +202,17 @@ function pool(rs) {
   const avg = f => rs.reduce((x, r) => x + f(r), 0) / rs.length, sum = f => rs.reduce((x, r) => x + f(r), 0);
   return { net: avg(r => r.net), dd: avg(r => r.dd), fees: avg(r => r.fees), done: sum(r => r.done), wins: sum(r => r.wins), up: rs.filter(r => r.net > STAKE).length, of: rs.length, curve: rs[0].curve.map((_, i) => avg(r => r.curve[i])) };
 }
+// Daily winners. curves = { botId: live curve }, bars = candles in the live window, now = clock time.
+// 1st place is the biggest percent gain over one full UTC day. Exact ties share it. No gain, no winner.
+function podium(curves, bars, now) {
+  const days = Math.max(0, Math.floor(Math.min(bars, (now - START) / H4) / DAY)), k = bars > 500 ? 1 : DAY, wins = {}, log = [];
+  for (let d = 0; d < days; d++) {
+    const top = Object.entries(curves).map(([id, c]) => ({ id, gain: c[(d + 1) * k] / c[d * k] - 1 })).sort((a, b) => b.gain - a.gain), first = top.filter(x => x.gain > 1e-9 && top[0].gain - x.gain < 1e-9).map(x => x.id);
+    for (const id of first) wins[id] = (wins[id] || 0) + 1;
+    log.push({ t: START + d * 864e5, top: top.filter(x => x.gain > 1e-9).slice(0, Math.max(3, first.length)), first });
+  }
+  return { days, log, wins };
+}
 // The luck bar: as many random bots as there are real ones. A real method should beat the luckiest.
 function luck(market, [a, z], fee, cs = COINS) {
   if (z <= a) return STAKE;

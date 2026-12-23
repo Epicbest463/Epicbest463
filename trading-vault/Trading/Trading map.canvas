@@ -1,0 +1,547 @@
+{
+ "nodes": [
+  {
+   "id": "home",
+   "type": "file",
+   "file": "Trading/Trading home.md",
+   "x": -250,
+   "y": -700,
+   "width": 500,
+   "height": 420,
+   "color": "3"
+  },
+  {
+   "id": "g0",
+   "type": "group",
+   "x": -1610,
+   "y": -60,
+   "width": 340,
+   "height": 400,
+   "label": "Basics",
+   "color": "1"
+  },
+  {
+   "id": "n0-0",
+   "type": "file",
+   "file": "Trading/Basics/Fees and break-even.md",
+   "x": -1590,
+   "y": -40,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n0-1",
+   "type": "file",
+   "file": "Trading/Basics/Reading a chart.md",
+   "x": -1590,
+   "y": 50,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n0-2",
+   "type": "file",
+   "file": "Trading/Basics/Taxes (US).md",
+   "x": -1590,
+   "y": 140,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n0-3",
+   "type": "file",
+   "file": "Trading/Basics/Trading words.md",
+   "x": -1590,
+   "y": 230,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "g1",
+   "type": "group",
+   "x": -1250,
+   "y": -60,
+   "width": 340,
+   "height": 310,
+   "label": "Risk and mindset",
+   "color": "2"
+  },
+  {
+   "id": "n1-0",
+   "type": "file",
+   "file": "Trading/Risk and mindset/Position size.md",
+   "x": -1230,
+   "y": -40,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n1-1",
+   "type": "file",
+   "file": "Trading/Risk and mindset/Risk rules.md",
+   "x": -1230,
+   "y": 50,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n1-2",
+   "type": "file",
+   "file": "Trading/Risk and mindset/Trading psychology.md",
+   "x": -1230,
+   "y": 140,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "g2",
+   "type": "group",
+   "x": -890,
+   "y": -60,
+   "width": 340,
+   "height": 670,
+   "label": "Strategies",
+   "color": "3"
+  },
+  {
+   "id": "n2-0",
+   "type": "file",
+   "file": "Trading/Strategies/Breakouts.md",
+   "x": -870,
+   "y": -40,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n2-1",
+   "type": "file",
+   "file": "Trading/Strategies/Buying crashes.md",
+   "x": -870,
+   "y": 50,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n2-2",
+   "type": "file",
+   "file": "Trading/Strategies/Copy trading.md",
+   "x": -870,
+   "y": 140,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n2-3",
+   "type": "file",
+   "file": "Trading/Strategies/Dollar-cost averaging.md",
+   "x": -870,
+   "y": 230,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n2-4",
+   "type": "file",
+   "file": "Trading/Strategies/Smart money concepts.md",
+   "x": -870,
+   "y": 320,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n2-5",
+   "type": "file",
+   "file": "Trading/Strategies/Strategy scoreboard.md",
+   "x": -870,
+   "y": 410,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n2-6",
+   "type": "file",
+   "file": "Trading/Strategies/Trend following.md",
+   "x": -870,
+   "y": 500,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "g3",
+   "type": "group",
+   "x": -530,
+   "y": -60,
+   "width": 340,
+   "height": 760,
+   "label": "YouTubers",
+   "color": "4"
+  },
+  {
+   "id": "n3-0",
+   "type": "file",
+   "file": "Trading/YouTubers/Benjamin Cowen.md",
+   "x": -510,
+   "y": -40,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n3-1",
+   "type": "file",
+   "file": "Trading/YouTubers/Coin Bureau.md",
+   "x": -510,
+   "y": 50,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n3-2",
+   "type": "file",
+   "file": "Trading/YouTubers/ICT.md",
+   "x": -510,
+   "y": 140,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n3-3",
+   "type": "file",
+   "file": "Trading/YouTubers/Rayner Teo.md",
+   "x": -510,
+   "y": 230,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n3-4",
+   "type": "file",
+   "file": "Trading/YouTubers/Ross Cameron.md",
+   "x": -510,
+   "y": 320,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n3-5",
+   "type": "file",
+   "file": "Trading/YouTubers/TJR.md",
+   "x": -510,
+   "y": 410,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n3-6",
+   "type": "file",
+   "file": "Trading/YouTubers/Umar Ashraf.md",
+   "x": -510,
+   "y": 500,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n3-7",
+   "type": "file",
+   "file": "Trading/YouTubers/YouTuber guide.md",
+   "x": -510,
+   "y": 590,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "g4",
+   "type": "group",
+   "x": -170,
+   "y": -60,
+   "width": 340,
+   "height": 850,
+   "label": "Coins",
+   "color": "5"
+  },
+  {
+   "id": "n4-0",
+   "type": "file",
+   "file": "Trading/Coins/Bitcoin.md",
+   "x": -150,
+   "y": -40,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n4-1",
+   "type": "file",
+   "file": "Trading/Coins/Bonk.md",
+   "x": -150,
+   "y": 50,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n4-2",
+   "type": "file",
+   "file": "Trading/Coins/Coin comparison.md",
+   "x": -150,
+   "y": 140,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n4-3",
+   "type": "file",
+   "file": "Trading/Coins/Dogecoin.md",
+   "x": -150,
+   "y": 230,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n4-4",
+   "type": "file",
+   "file": "Trading/Coins/Ethereum.md",
+   "x": -150,
+   "y": 320,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n4-5",
+   "type": "file",
+   "file": "Trading/Coins/Pepe.md",
+   "x": -150,
+   "y": 410,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n4-6",
+   "type": "file",
+   "file": "Trading/Coins/Shiba Inu.md",
+   "x": -150,
+   "y": 500,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n4-7",
+   "type": "file",
+   "file": "Trading/Coins/Solana.md",
+   "x": -150,
+   "y": 590,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n4-8",
+   "type": "file",
+   "file": "Trading/Coins/dogwifhat.md",
+   "x": -150,
+   "y": 680,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "g5",
+   "type": "group",
+   "x": 190,
+   "y": -60,
+   "width": 340,
+   "height": 220,
+   "label": "Meme coins",
+   "color": "6"
+  },
+  {
+   "id": "n5-0",
+   "type": "file",
+   "file": "Trading/Meme coins/Meme coin odds.md",
+   "x": 210,
+   "y": -40,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n5-1",
+   "type": "file",
+   "file": "Trading/Meme coins/Scam checklist.md",
+   "x": 210,
+   "y": 50,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "g6",
+   "type": "group",
+   "x": 550,
+   "y": -60,
+   "width": 340,
+   "height": 130,
+   "label": "FOMO",
+   "color": "1"
+  },
+  {
+   "id": "n6-0",
+   "type": "file",
+   "file": "Trading/FOMO/FOMO app.md",
+   "x": 570,
+   "y": -40,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "g7",
+   "type": "group",
+   "x": 910,
+   "y": -60,
+   "width": 340,
+   "height": 490,
+   "label": "Evidence",
+   "color": "2"
+  },
+  {
+   "id": "n7-0",
+   "type": "file",
+   "file": "Trading/Evidence/AI models trading.md",
+   "x": 930,
+   "y": -40,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n7-1",
+   "type": "file",
+   "file": "Trading/Evidence/Bot Arena results.md",
+   "x": 930,
+   "y": 50,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n7-2",
+   "type": "file",
+   "file": "Trading/Evidence/How backtests lie.md",
+   "x": 930,
+   "y": 140,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n7-3",
+   "type": "file",
+   "file": "Trading/Evidence/TJR model test.md",
+   "x": 930,
+   "y": 230,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n7-4",
+   "type": "file",
+   "file": "Trading/Evidence/What the evidence says.md",
+   "x": 930,
+   "y": 320,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "g8",
+   "type": "group",
+   "x": 1270,
+   "y": -60,
+   "width": 340,
+   "height": 310,
+   "label": "Practice",
+   "color": "3"
+  },
+  {
+   "id": "n8-0",
+   "type": "file",
+   "file": "Trading/Practice/Open questions.md",
+   "x": 1290,
+   "y": -40,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n8-1",
+   "type": "file",
+   "file": "Trading/Practice/Practice plan.md",
+   "x": 1290,
+   "y": 50,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n8-2",
+   "type": "file",
+   "file": "Trading/Practice/Trade journal template.md",
+   "x": 1290,
+   "y": 140,
+   "width": 300,
+   "height": 70
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "fromNode": "home",
+   "fromSide": "bottom",
+   "toNode": "g0",
+   "toSide": "top"
+  },
+  {
+   "id": "e1",
+   "fromNode": "home",
+   "fromSide": "bottom",
+   "toNode": "g1",
+   "toSide": "top"
+  },
+  {
+   "id": "e2",
+   "fromNode": "home",
+   "fromSide": "bottom",
+   "toNode": "g2",
+   "toSide": "top"
+  },
+  {
+   "id": "e3",
+   "fromNode": "home",
+   "fromSide": "bottom",
+   "toNode": "g3",
+   "toSide": "top"
+  },
+  {
+   "id": "e4",
+   "fromNode": "home",
+   "fromSide": "bottom",
+   "toNode": "g4",
+   "toSide": "top"
+  },
+  {
+   "id": "e5",
+   "fromNode": "home",
+   "fromSide": "bottom",
+   "toNode": "g5",
+   "toSide": "top"
+  },
+  {
+   "id": "e6",
+   "fromNode": "home",
+   "fromSide": "bottom",
+   "toNode": "g6",
+   "toSide": "top"
+  },
+  {
+   "id": "e7",
+   "fromNode": "home",
+   "fromSide": "bottom",
+   "toNode": "g7",
+   "toSide": "top"
+  },
+  {
+   "id": "e8",
+   "fromNode": "home",
+   "fromSide": "bottom",
+   "toNode": "g8",
+   "toSide": "top"
+  }
+ ]
+}
