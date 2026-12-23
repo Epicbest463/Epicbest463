@@ -45,3 +45,8 @@ from 2026-12-24 00:00 UTC. The goal is 80 of 100. Never edit a rule after that s
 At the start, with small-trade fees: RSI Classic won the most (41) but lost $4.19 per test.
 The luckiest of 100 random bots won 39. Only Crash Catcher (+$1.68) and Careful Crash
 Catcher (+$0.55) made money on average, and both sat out most tests.
+
+`daily.js` adds the daily 100: from the same start, every strategy keeps a $100 account on
+each of 100 fixed coins, and each full UTC day counts how many of those accounts grew. The
+page works out missing days itself when it can reach Binance. On a day when everything
+rises, holding wins too (88 of 100 in a rehearsal), so compare with Just Hold.

@@ -15,6 +15,12 @@ if (W.live[1] > W.live[0]) {
   for (const x of d.log) console.log(new Date(x.t).toISOString().slice(0, 10), x.top.map(t => `${name(t.id)} +${(t.gain * 100).toFixed(2)}%`).join(", ") || "nobody made money");
   console.log("MOST 1ST PLACES:", Object.entries(d.wins).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${name(id)} ${n}`).join(", ") || "none yet");
 }
+if (e.fullDays(Date.now())) {
+  const D = await e.daily100(await allCandles(e.COINS100, e.DAILY_FROM), Date.now()), name = id => id === "hold" ? "Just Hold" : e.HUNDRED.find(b => b.id === id).name, sum = a => a.reduce((x, y) => x + y, 0), ids = Object.keys(D.res).filter(id => id !== "hold"), d = D.days - 1;
+  const last = id => `${name(id)} ${D.res[id].won[d]}/100 coins up, ${D.res[id].sat[d]} no change, ${D.res[id].gain[d].toFixed(2)} avg`, all = id => `${name(id)} ${sum(D.res[id].won)}/${D.days * 100}, ${sum(D.res[id].gain).toFixed(2)} avg total`;
+  console.log(`\nDAILY 100 (100 coins, new prices), day ${D.days}: ${ids.sort((a, b) => D.res[b].won[d] - D.res[a].won[d] || D.res[b].gain[d] - D.res[a].gain[d]).slice(0, 5).map(last).join("; ")} | ${last("hold")}`);
+  console.log(`DAILY 100, all days: ${ids.sort((a, b) => sum(D.res[b].won) - sum(D.res[a].won)).slice(0, 5).map(all).join("; ")} | most money: ${ids.sort((a, b) => sum(D.res[b].gain) - sum(D.res[a].gain)).slice(0, 3).map(all).join("; ")} | ${all("hold")}`);
+}
 const h = e.hundred(m, get, fee), line = r => `${r.b.name} (${r.won}/100 tests, ${r.avg.toFixed(2)} avg, live $${r.live.toFixed(2)})`;
 console.log(`\nTHE 100 TEST ($100 each): best past ${[...h.rows].sort((a, b) => b.won - a.won).slice(0, 5).map(line).join("; ")} | luckiest random ${h.luck}/100 | Just Hold ${line(h.hold)} | made money on average: ${h.rows.filter(r => r.avg > 0).map(line).join("; ") || "none"}`);
 if (h.began) console.log("THE 100 TEST LIVE, top 5:", [...h.rows].sort((a, b) => b.live - a.live).slice(0, 5).map(line).join("; "), "| above $100:", h.rows.filter(r => r.live > 100).length, "of 100");

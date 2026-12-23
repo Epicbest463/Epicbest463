@@ -53,3 +53,11 @@ test("the 100 tests are fixed, do not repeat, end before live practice, and use 
   assert.equal(e.account(flat, Array(20).fill(0), "DOGE", 0, 20, "fomo", false, 100).net, 100);
   const big = e.align(fake(4980)), hold = e.exam(big, c => new Float64Array(4980).fill(0), "fomo"); assert.deepEqual([hold.won, hold.sat, hold.avg], [0, 100, 0]);
 });
+test("the daily 100: 100 fixed coins, full days only, earlier days never change", async () => {
+  assert.equal(new Set(e.COINS100).size, 100); for (const c of e.COINS) assert.ok(e.COINS100.includes(c));
+  const n = 650 + 20, mk = () => { let p = 100; return Array.from({ length: n }, (_, i) => { const o = p; p *= Math.exp((rnd() - .5) * (rnd() < .04 ? .4 : .06)); return [e.DAILY_FROM + i * H, o, Math.max(o, p) * 1.01, Math.min(o, p) * .99, p, 1e6 * rnd()]; }); }, raw = Object.fromEntries(e.COINS100.map(c => [c, mk()]));
+  const part = k => Object.fromEntries(e.COINS100.map(c => [c, raw[c].slice(0, 650 + k)]));
+  assert.equal((await e.daily100(part(0), e.START - 1)).days, 0);
+  const [one, three] = [await e.daily100(part(8), e.START + 7.5 * H), await e.daily100(raw, e.START + 19.5 * H)]; assert.equal(one.days, 1); assert.equal(three.days, 3); assert.equal(Object.keys(three.res).length, 101);
+  for (const id in one.res) { const a = one.res[id], b = three.res[id]; assert.equal(a.won[0], b.won[0], id); assert.ok(Math.abs(a.gain[0] - b.gain[0]) < 1e-9, id); assert.ok(b.won.every((w, i) => w + b.sat[i] <= 100 && Number.isFinite(b.gain[i])), id); }
+});
