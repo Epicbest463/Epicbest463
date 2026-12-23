@@ -35,3 +35,11 @@ test("daily winners: full days only, ties share, no gain means no winner", () =>
   const p = e.podium(cur, 18, e.START + 18 * H); assert.equal(p.days, 3); assert.deepEqual(p.wins, { a: 1, b: 2 }); assert.deepEqual(p.log[0].first.sort(), ["a", "b"]); assert.deepEqual(p.log[2].first, []);
   assert.equal(e.podium(cur, 18, e.START + 17.5 * H).days, 2); assert.equal(e.podium(cur, 0, e.START - 1).days, 0);
 });
+test("every bot has a lesson whose stops, targets and time limits match its code", () => {
+  assert.deepEqual(Object.keys(e.LESSONS).sort(), e.BOTS.map(b => b.id).sort());
+  for (const b of e.BOTS) {
+    const [level, setup, buy, sell, risk] = e.LESSONS[b.id], text = sell.join(" "), src = b.sig.toString(); assert.ok([1, 2, 3].includes(level) && setup && buy.length && sell.length && risk, b.id);
+    const o = src.match(/\{ ((?:stop|take|trail|max): [^}]*) \}/g)?.at(-1) || "";
+    for (const [, k, v] of o.matchAll(/(stop|take|trail|max): ([\d.]+)/g)) assert.ok(text.includes(k === "max" ? `${v / 6} days` : k === "take" ? `${Math.round(v * 100)}% above what you paid` : k === "stop" ? `${Math.round(v * 100)}% below what you paid` : `${Math.round(v * 100)}% below its highest close`), `${b.id} ${k} ${v}`);
+  }
+});

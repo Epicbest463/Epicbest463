@@ -8,7 +8,7 @@ prices while open and falls back to the prices saved inside it when offline.
     node study.mjs             # scoreboard as text (fees: fomo, major or none)
     node --test arena.test.mjs # tests
 
-Edit `engine.js` (bots, accounts) and `page.html` (the site), not `index.html`.
+Edit `engine.js` (bots, accounts), `lessons.js` (how-to lessons, must match the bots) and `page.html` (the site), not `index.html`.
 
 Live practice began 2026-12-24 00:00 UTC. Do not move that date or edit a bot's rules:
 it turns new results into hindsight. The live test is replayed from real prices each time,

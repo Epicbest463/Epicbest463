@@ -33,6 +33,7 @@ svg text{font:700 13px Manrope,system-ui,sans-serif;fill:var(--dim)}
 .tile{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#101418;flex:none}
 .open{all:unset;cursor:pointer;font-weight:800;font-size:17px;line-height:1.2}.open::after{content:"";position:absolute;inset:0;border-radius:16px}.open:focus-visible::after{outline:3px solid var(--hot)}
 .star{position:absolute;right:4px;top:6px;z-index:1;border:0;background:none;padding:0;width:44px;color:var(--dim)}.star[aria-pressed=true]{color:var(--ink)}.star[aria-pressed=true] svg{fill:var(--slab)}
+.pick{gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.pick button{display:flex;gap:11px;align-items:center;text-align:left;padding:9px;background:var(--panel);border-color:transparent;line-height:1.25}.pick button:hover{border-color:var(--ink)}.pick small{display:block;font-size:13px;color:var(--dim)}.steps{list-style:none;padding:0;margin:16px 0;counter-reset:s}.steps>li{counter-increment:s;position:relative;padding:0 0 18px 46px;margin:0}.steps>li::before{content:counter(s);position:absolute;left:0;top:-3px;width:32px;height:32px;border-radius:50%;background:var(--slab);color:var(--on);font-weight:800;display:grid;place-items:center}.steps ul{padding-left:20px;margin:6px 0 0}.go{background:var(--ink);color:var(--bg)}.warn{background:var(--panel);border-radius:14px;padding:14px 16px;margin:0 0 20px}
 .made{display:inline-flex;gap:5px;align-items:center;background:var(--f6);color:#101418;font-size:13px;font-weight:800;padding:1px 8px;border-radius:6px;white-space:nowrap;margin-top:3px}.made svg{width:14px;height:14px}.money{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.money b{font-size:25px;font-weight:800;line-height:1}
 .good{color:var(--good)}.bad{color:var(--bad)}
 .spark{width:100%;height:44px;display:block}
@@ -50,10 +51,10 @@ dialog{border:0;border-radius:20px;padding:22px;width:min(780px,calc(100vw - 24p
 .checks{list-style:none;padding:0;margin:14px 0}.checks li{display:flex;gap:10px;align-items:flex-start}.checks li>:first-child{flex:none}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--dim);font-size:13px}th,td{padding:8px 6px;border-top:1px solid var(--line)}td+td,th+th{text-align:right}.scroll{overflow-x:auto}
 footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
-@media(max-width:600px){#log time{white-space:normal;max-width:76px}.keys{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}.keys b{font-size:25px}nav a{padding:10px 11px}}
+@media(max-width:600px){#log time,#mlog time{white-space:normal;max-width:76px;flex:none}.keys{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}.keys b{font-size:25px}nav a{padding:10px 11px}}
 </style></head><body>
 <header class="band">
- <div class="top"><div class="logo"><svg class="i"><use href="#bot"/></svg>Bot arena</div>
+ <div class="top"><div class="logo"><svg class="i"><use href="#i-bot"/></svg>Bot arena</div>
  <nav aria-label="Pages"><a href="#arena">Arena</a><a href="#tracker">Tracker</a><a href="#coach">Coach</a><a href="#you">My account</a><a href="#how">How it works</a></nav>
  <div class="feed" id="feed" role="status"><i></i><span>Loading</span></div></div>
  <h1 id="title">60 bots, fake money, real prices</h1><div class="keys" id="keys"></div>
@@ -77,16 +78,18 @@ footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
  <div><h2>Latest trades</h2><p class="note" id="lognote"></p><ul class="log" id="log"></ul></div></div>
 </section>
 <section id="coach" class="band" hidden>
- <h2>Right now, on all 8 coins</h2><div class="scroll" style="margin:12px 0 30px"><table><thead><tr><th>Coin</th><th>Coach says</th><th>Last 24 hours</th><th>Crash Catcher buys below</th><th>Methods holding</th></tr></thead><tbody id="radar"></tbody></table></div>
+ <h2>Pick a method to learn</h2><p class="note" style="margin-top:6px">Each lesson shows how to set up the chart, exactly when to buy and sell, a real past trade, and what the method would do right now. New here? Start with Just Hold, then Golden Cross, then Crash Catcher.</p>
+ <div class="chips" id="lv"></div><div class="grid pick" id="picks"></div>
+ <h2 style="margin-top:44px">Right now, on all 8 coins</h2><div class="scroll" style="margin:12px 0 30px"><table><thead><tr><th>Coin</th><th>Coach says</th><th>Last 24 hours</th><th>Crash Catcher buys below</th><th>Methods holding</th></tr></thead><tbody id="radar"></tbody></table></div>
  <div class="chips" id="coins" style="margin-top:0"></div>
  <div class="two"><div class="call" id="call"></div><div><div class="chart" id="cchart"></div><dl class="facts" id="cfacts"></dl></div></div>
  <div class="two" style="margin-top:44px">
- <div><h2>What would this cost on FOMO?</h2><form onsubmit="return false"><input id="amt" type="number" inputmode="decimal" min="1" max="100000" value="50" aria-label="Trade size in dollars"></form><dl class="facts" id="cost"></dl></div>
- <div><h2>Check any FOMO coin</h2><p class="note">Paste a coin's address, or type its name. This looks up its size, age and chart, and points out danger signs.</p><form id="tokf"><input id="tok" placeholder="Coin address or name" aria-label="Coin address or name" autocomplete="off"><button>Check coin</button></form><div id="tokout" aria-live="polite"></div></div></div>
+ <div><h2>What do fees cost?</h2><form onsubmit="return false"><input id="amt" type="number" inputmode="decimal" min="1" max="100000" value="50" aria-label="Trade size in dollars"></form><dl class="facts" id="cost"></dl></div>
+ <div><h2>Check any coin</h2><p class="note">Paste a coin's address, or type its name. This looks up its size, age and chart, and points out danger signs.</p><form id="tokf"><input id="tok" placeholder="Coin address or name" aria-label="Coin address or name" autocomplete="off"><button>Check coin</button></form><div id="tokout" aria-live="polite"></div></div></div>
 </section>
 <section id="you" class="band" hidden style="padding-top:24px"><div class="two">
  <div><h2>Your own fake $50</h2><p class="note">Try to beat the bots. You pay the same small-trade fees they do, at live prices.</p><div class="keys" id="mkeys"></div>
- <form id="buyf"><select id="mcoin" aria-label="Coin to buy" style="flex:1 1 110px"></select><input id="mamt" type="number" inputmode="decimal" min="1" step="0.01" value="25" aria-label="Dollars to spend" style="flex:1 1 110px"><button>Buy with fake money</button></form><p class="note" id="msay" role="status" style="margin-top:10px;min-height:1.5em"></p>
+ <form id="buyf"><select id="mcoin" aria-label="Coin to buy" style="flex:1 1 110px"></select><input id="mamt" type="number" inputmode="decimal" min="1" step="0.01" value="25" aria-label="Dollars to spend" style="flex:1 1 110px"><select id="mway" aria-label="Method you are practicing" style="flex:1 1 180px"></select><button>Buy with fake money</button></form><p id="mrules" style="margin-top:12px;font-size:15px"></p><p class="note" id="msay" role="status" style="margin-top:10px;min-height:1.5em"></p>
  <h2 style="margin-top:20px">What you hold</h2><ul class="log" id="mpos"></ul></div>
  <div><h2>Your trades</h2><ul class="log" id="mlog"></ul><p class="note" style="margin:18px 0 12px">Saved only in this browser, on this device.</p><button id="mreset">Start over with $50</button></div></div></section>
 <section id="how" class="band" hidden style="padding-top:24px"><div class="two">
@@ -110,12 +113,12 @@ const usd = x => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, max
 const price = x => "$" + (x >= 1 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : x.toPrecision(4).replace(/e-(\d+)/, "e-$1"));
 const px = x => x >= 1e-3 ? price(x) : "$" + x.toFixed(Math.min(12, 3 - Math.floor(Math.log10(x))));
 const pct = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%", tone = x => x >= 0 ? "good" : "bad";
-const ico = n => `<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`, day = t => new Date(t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+const ico = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`, day = t => new Date(t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
 const stamp = t => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const FC = f => `var(--f${FAMILIES.indexOf(f)})`, tile = b => `<span class="tile" style="background:${FC(b.family)}">${ico(b.icon)}</span>`;
 const SETS = { all: COINS, major: COINS.slice(0, 3), meme: COINS.slice(3) }, LABEL = { past: "past test", recent: "recent test", live: "live practice" };
 const STATUS = { passed: ["badge-check", "Passed all 5"], trial: ["hourglass", "On trial"], failed: ["x", "Failed"], yard: ["ruler", "Yardstick"] };
-let save = { win: "recent", set: "all", fee: "fomo", sort: "net", fam: "", stars: [], coin: "SOL", amt: "50" };
+let save = { win: "recent", set: "all", fee: "fomo", sort: "net", lv: "1", fam: "", stars: [], coin: "SOL", amt: "50" };
 try { Object.assign(save, JSON.parse(localStorage.botarena || "{}")); } catch {}
 const keep = () => { try { localStorage.botarena = JSON.stringify(save); } catch {} };
 let market = unpack(), get, W, memo, live = false, lastOk = 0;
@@ -253,25 +256,57 @@ async function token(e) {
     priceChart($("tchart"), b, Math.max(0, b.n - 180), b.n); $("tfacts").innerHTML = rows([["Chart says", x.d1 < -.15 ? "Crashing. Crash Catcher would look here, but it is only tested on big coins" : !x.up ? "Trend is down. Wait" : x.r > 70 ? "Overheated. Do not chase" : "Trend is up, with no tested signal. Wait"], ...x.rows]);
   } catch { if ($("tchart")) $("tchart").innerHTML = `<p class="note">The chart could not be loaded, so only the numbers above are checked. The free chart service limits requests: try again in a minute.</p>`; }
 }
+// ---------- lessons ----------
+const LEVEL = ["", "Easy", "Medium", "Hard"], lastDone = b => b.t.at(-1) + H4 <= Date.now() ? b.n - 1 : b.n - 2;
+function picks() {
+  $("lv").innerHTML = [["1", "Easy"], ["2", "Medium"], ["3", "Hard"], ["claude", "Made by Claude"], ["", "All methods"]].map(([k, n]) => `<button data-lv="${k}" aria-pressed="${save.lv === k}">${n}</button>`).join("");
+  $("picks").innerHTML = BOTS.filter(b => !save.lv || (save.lv === "claude" ? b.family === "Made by Claude" : LESSONS[b.id][0] === +save.lv)).map(b => `<button data-learn="${b.id}">${tile(b)}<span>${esc(b.name)}<small>${esc(b.family)}, ${LEVEL[LESSONS[b.id][0]].toLowerCase()}</small></span></button>`).join("");
+}
+function lesson(id, coin = save.coin) {
+  const b = BOTS.find(x => x.id === id), [lv, setup, buy, sell, risk, kind] = LESSONS[id], { res } = board("all", "fomo"), r = res[id], drip = id === "dca", steps = kind === "steps", list = l => `<ul>${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  // Latest finished trade on this coin, whatever the result
+  const m = market[coin], s = get(id, coin), k = lastDone(m); let z = k, a; while (z > 201 && !(s[z] === 0 && s[z - 1] > 0)) z--; const ex = !drip && z > 201 && z + 1 < m.n; if (ex) { a = z - 1; while (a > 200 && s[a - 1] > 0) a--; }
+  const next = (Math.floor(Date.now() / H4) + 1) * H4, times = Array.from({ length: 6 }, (_, i) => new Date(next + i * H4)).sort((p, q) => p.getHours() - q.getHours()).map(d => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })).join(", ");
+  let story = `<p class="note">${drip || id === "hold" ? "This method never sells, so there is no finished trade to show." : `No finished trade on ${coin} in the saved prices.`}</p>`;
+  if (ex) { const p = m.o[a + 1], q = m.o[z + 1], g = q / p - 1, whole = s.slice(a, z).every(v => v === 1), n = (50 - FEES.fomo(50)) / (1 + slip(coin)) * (1 + g) * (1 - slip(coin)), left = n - FEES.fomo(n); story = `<p><b>Bought</b> ${stamp(m.t[a + 1])} at ${px(p)}. <b>Sold</b> ${stamp(m.t[z + 1])} at ${px(q)}. Price moved <b class="${tone(g)}">${pct(g)}</b>${whole ? `, so $50 became <b>${usd(left)}</b> after fees` : ". This method buys or sells in parts, so your result would differ"}.</p><p class="note" style="font-size:14px">This is its most recent finished trade on ${coin}, good or bad. Blue is the buy, orange is the sell.</p><div class="chart" id="lchart"></div>`; }
+  const now = COINS.map(c => { const q = market[c], w = get(id, c), e = lastDone(q), on = w[e] > 0; let i = e; while (i > 200 && (w[i - 1] > 0) === on) i--; const at = Math.min(i + 1, q.n - 1), g = q.c.at(-1) / q.o[at] - 1; return `<tr><td><button data-lc="${c}" aria-pressed="${c === coin}">${c}</button></td><td>${drip ? "Buys a little every week" : on ? `<b>Holding</b>${id === "hold" ? "" : ` since ${day(q.t[at])}`}` : "Waiting"}</td><td>${on && !drip && id !== "hold" ? `<span class="${tone(g)}">${pct(g)}</span>` : ""}</td></tr>`; }).join("");
+  $("dlg").innerHTML = `<button class="x" id="dx" aria-label="Close">${ico("x")}</button><div class="who">${tile(b)}<div><h2 id="dname">${esc(b.name)}</h2>${maker(b)}</div></div><p style="margin-top:12px"><b>${LEVEL[lv]}.</b> ${esc(b.about)}</p>
+  <ol class="steps"><li><h3>Set up your chart</h3><p>Open ${coin}/USDT on a free chart site such as TradingView and choose <b>4-hour candles</b>. ${esc(setup)}</p></li>
+  <li><h3>Check only when a candle closes</h3><p>That is at ${times} your time. Ignore everything in between, because an unfinished candle can still change.</p></li>
+  <li><h3>${steps ? "How to buy" : buy.length > 1 ? "Buy when all of these are true" : "Buy when this is true"}</h3>${list(buy)}</li>
+  <li><h3>Before you buy, write it down</h3><p>Note the price, why you are buying, and the price or rule that gets you out.</p></li>
+  <li><h3>${steps ? "How to sell" : sell.length > 1 ? "Sell as soon as one of these happens" : "Sell when this happens"}</h3>${list(sell)}</li>
+  <li><h3>Look back at it</h3><p>Did you follow the rules? A loss where you followed them is a good trade. A win where you broke them is a bad one.</p></li></ol>
+  <div class="warn"><h3>Where it goes wrong</h3><p>${esc(risk)}</p><p style="margin-top:8px"><b>Its record:</b> $50 became ${usd(r.past.net)} in the 18-month test and ${usd(r.recent.net)} in the last 6 months, after small-trade fees. ${r.past.net > 50 && r.recent.net > 50 ? "It still has to prove itself live." : "It lost money, so learn it on paper only."}</p></div>
+  <h3>A real trade on ${coin}</h3>${story}
+  <h3 style="margin-top:20px">What it says right now</h3><p class="note" style="font-size:14px">Press a coin to see its last trade above. If it bought days ago, you are late: wait for the next signal.</p><div class="scroll"><table><thead><tr><th>Coin</th><th>Status</th><th>Since then</th></tr></thead><tbody>${now}</tbody></table></div>
+  <button class="go" data-try="${id}" style="margin-top:18px">Practice this with fake money</button>`;
+  shown = [id, coin]; if (!$("dlg").open) $("dlg").showModal();
+  if (ex) { const from = Math.max(0, a - 40), to = Math.min(m.n, z + 25); priceChart($("lchart"), m, from, to, [[a + 1, 1, m.o[a + 1]], [z + 1, 0, m.o[z + 1]]]); }
+}
 // ---------- your own practice account ----------
 const fresh = () => ({ cash: 50, pos: {}, log: [], fees: 0 }); let me = fresh(), sure = false; try { me = JSON.parse(localStorage.botarenaMe) || me; } catch {}
 const bank = () => { try { localStorage.botarenaMe = JSON.stringify(me); } catch {} }, last = c => market[c].c.at(-1);
 const cashOut = (c, part = 1) => { const g = me.pos[c].q * part * last(c) * (1 - slip(c)), f = Math.min(g, FEES.fomo(g)); return { g, f, net: g - f }; };
+const wayName = w => { const b = BOTS.find(x => x.id === w); return b ? `, using ${esc(b.name)}` : ""; };
 function mine() {
   const held = Object.keys(me.pos), total = me.cash + held.reduce((x, c) => x + cashOut(c).net, 0);
   $("mkeys").innerHTML = [[usd(total), `your total if you sold now, ${pct(total / 50 - 1)}`], [usd(me.cash), "cash left"], [usd(me.fees), "paid in fees"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
-  $("mpos").innerHTML = held.map(c => { const n = cashOut(c).net, p = n / me.pos[c].cost - 1; return `<li><span><b>${c}</b><br>${usd(n)} after fees <span class="${tone(p)}">${pct(p)}</span></span><button data-half="${c}">Sell half</button><button data-all="${c}">Sell all</button></li>`; }).join("") || "<li>Nothing yet. Check the Coach page before you buy.</li>";
-  $("mlog").innerHTML = me.log.map(l => `<li><span>${l.buy ? "Bought" : "Sold"} ${usd(l.usd)} of ${esc(l.c)} at ${px(l.p)}, fee ${usd(l.f)}</span><time>${stamp(l.t)}</time></li>`).join("") || "<li>No trades yet.</li>";
+  $("mpos").innerHTML = held.map(c => { const n = cashOut(c).net, p = n / me.pos[c].cost - 1; return `<li><span><b>${c}</b>${wayName(me.pos[c].way)}<br>${usd(n)} after fees <span class="${tone(p)}">${pct(p)}</span></span><button data-half="${c}">Sell half</button><button data-all="${c}">Sell all</button></li>`; }).join("") || "<li>Nothing yet. Check the Coach page before you buy.</li>";
+  $("mlog").innerHTML = me.log.map(l => `<li><span>${l.buy ? "Bought" : "Sold"} ${usd(l.usd)} of ${esc(l.c)} at ${px(l.p)}, fee ${usd(l.f)}${wayName(l.way)}</span><time>${stamp(l.t)}</time></li>`).join("") || "<li>No trades yet.</li>";
 }
 const say = t => { $("msay").textContent = t; }, ready = () => live && Date.now() - lastOk < 18e4 || (say("Trading needs live prices. Open the downloaded file on your PC while online."), false);
+$("mway").innerHTML = `<option value="">No method picked</option>` + BOTS.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("");
+$("mway").onchange = () => rules();
+function rules() { const l = LESSONS[$("mway").value]; $("mrules").innerHTML = l ? `<b>Buy:</b> ${esc(l[2].join(". "))}.<br><b>Sell:</b> ${esc(l[3].join(". "))}. <button data-learn="${$("mway").value}" style="margin-top:8px;display:block">Open the full lesson</button>` : ""; }
 $("mcoin").innerHTML = COINS.map(c => `<option>${c}</option>`).join("");
 $("buyf").onsubmit = e => {
   e.preventDefault(); if (!ready()) return; const c = $("mcoin").value, n = Math.round(+$("mamt").value * 100) / 100; if (!(n >= 1)) return say("Spend at least $1."); if (n > me.cash + .005) return say(`You only have ${usd(me.cash)} in cash.`);
-  const spend = Math.min(n, me.cash), f = FEES.fomo(spend), o = me.pos[c] ||= { q: 0, cost: 0 }; o.q += (spend - f) / (last(c) * (1 + slip(c))); o.cost += spend; me.cash -= spend; me.fees += f; me.log.unshift({ t: Date.now(), buy: 1, c, usd: spend, p: last(c), f }); bank(); mine(); say(`Bought ${usd(spend)} of ${c}. The fee was ${usd(f)}.`);
+  const spend = Math.min(n, me.cash), f = FEES.fomo(spend), o = me.pos[c] ||= { q: 0, cost: 0 }; o.q += (spend - f) / (last(c) * (1 + slip(c))); o.cost += spend; me.cash -= spend; me.fees += f; me.pos[c].way = $("mway").value; me.log.unshift({ t: Date.now(), buy: 1, way: $("mway").value, c, usd: spend, p: last(c), f }); bank(); mine(); say(`Bought ${usd(spend)} of ${c}. The fee was ${usd(f)}.`);
 };
 function sell(c, part) {
-  if (!ready() || !me.pos[c]) return; const { g, f, net } = cashOut(c, part), gain = net - me.pos[c].cost * part; me.cash += net; me.fees += f; if (part === 1) delete me.pos[c]; else { me.pos[c].q *= 1 - part; me.pos[c].cost *= 1 - part; }
-  me.log.unshift({ t: Date.now(), buy: 0, c, usd: g, p: last(c), f }); bank(); mine(); say(`Sold ${c}. You ${gain >= 0 ? "made" : "lost"} ${usd(Math.abs(gain))} on it after fees.`);
+  if (!ready() || !me.pos[c]) return; const { g, f, net } = cashOut(c, part), gain = net - me.pos[c].cost * part, way = me.pos[c].way; me.cash += net; me.fees += f; if (part === 1) delete me.pos[c]; else { me.pos[c].q *= 1 - part; me.pos[c].cost *= 1 - part; }
+  me.log.unshift({ t: Date.now(), buy: 0, way, c, usd: g, p: last(c), f }); bank(); mine(); say(`Sold ${c}. You ${gain >= 0 ? "made" : "lost"} ${usd(Math.abs(gain))} on it after fees.`);
 }
 $("mreset").onclick = () => { if (!sure) { sure = true; $("mreset").textContent = "Press again to erase your trades"; setTimeout(() => { sure = false; $("mreset").textContent = "Start over with $50"; }, 5e3); return; } me = fresh(); sure = false; $("mreset").textContent = "Start over with $50"; bank(); mine(); say("Fresh start with $50."); };
 let shown = null;
@@ -280,6 +315,7 @@ function open(id, coin) {
   const h = res.hold, sx = memo["x" + id + save.set + save.fee] ||= stress(market, get, id, W, save.fee, cs), text = [`Made money in the past test: ${usd(r.past.net)}`, `Made money in the recent test: ${usd(r.recent.net)}`, `Beat holding in both (${usd(h.past.net)} and ${usd(h.recent.net)})`, `Beat the luckiest random trader in both (${usd(bar.past)} and ${usd(bar.recent)})`, `8 weeks and ${TRIAL_TRADES} trades of live practice: day ${Math.min(TRIAL_DAYS, Math.floor(daysIn()))}, ${r.live.done} trades, ${usd(r.live.net)}`];
   $("dlg").innerHTML = `<button class="x" id="dx" aria-label="Close">${ico("x")}</button><div class="who">${tile(b)}<div><h2 id="dname">${esc(b.name)}</h2>${maker(b)}</div></div><p style="margin-top:12px">${esc(b.about)}</p>
   ${id === "crash" ? `<p class="note" style="margin-top:10px"><b>Be careful with this one.</b> When checked on December 23, 2026, its 60 past trades came from only about 25 different days, and changing the 15% trigger to 12% turned the past profit into a loss. Buying 4 hours late did too. It may be luck.</p>` : ""}
+  <button class="go" data-learn="${id}" style="margin-top:14px">Teach me this method</button>
   <ul class="checks">${text.map((x, i) => `<li><span class="${s.checks[i] === null ? "" : s.checks[i] ? "good" : "bad"}">${ico(s.checks[i] === null ? "hourglass" : s.checks[i] ? "check" : "x")}</span><span>${x}${s.checks[i] === null ? " (in progress)" : s.checks[i] ? "" : " (no)"}</span></li>`).join("")}</ul>
   <h3>Stress test</h3><dl class="facts" style="margin:8px 0 18px">${rows([["Acting 4 hours late", `${usd(sx.late[0])} past, ${usd(sx.late[1])} recent`], [`Without its luckiest coin (${sx.best})`, sx.without.every(Number.isFinite) ? `${usd(sx.without[0])} past, ${usd(sx.without[1])} recent` : "Needs more than one coin"]])}</dl>
   <h3>Trades on ${coin} in the ${LABEL[w]}</h3><p class="note" style="font-size:14px">Blue triangles are buys, orange are sells.</p><div class="chart" id="dchart"></div>
@@ -290,7 +326,7 @@ const VIEWS = ["arena", "tracker", "coach", "you", "how"], view = () => VIEWS.in
 function draw() {
   const v = view(); for (const x of VIEWS) $(x).hidden = x !== v; document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("tools").hidden = v === "how" || v === "you"; $("win").parentNode.hidden = v !== "arena"; $("set").parentNode.hidden = v === "coach"; head();
-  if (v === "arena") { race(); fams(); cards(); } if (v === "tracker") tracker(); if (v === "coach") { radar(); coach(); cost(); } if (v === "you") mine();
+  if (v === "arena") { race(); fams(); cards(); } if (v === "tracker") tracker(); if (v === "coach") { picks(); radar(); coach(); cost(); } if (v === "you") mine();
 }
 function status() { const f = $("feed"); f.classList.toggle("live", live); f.lastChild.textContent = live ? "Live, updated " + new Date(lastOk).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Saved prices from " + stamp(DATA.at); }
 async function refresh() {
@@ -304,7 +340,7 @@ for (const k of ["win", "set", "fee", "sort"]) { $(k).value = save[k]; $(k).onch
 $("q").oninput = cards; $("amt").value = save.amt; $("amt").oninput = e => { save.amt = e.target.value; keep(); cost(); }; $("tokf").onsubmit = token;
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (e.target === $("dlg")) return $("dlg").close(); if (!t) return; const d = t.dataset;
-  if (t.id === "dx") $("dlg").close(); else if (d.half) sell(d.half, .5); else if (d.all) sell(d.all, 1); else if (d.b) open(d.b); else if (d.dc) open(shown[0], d.dc);
+  if (t.id === "dx") $("dlg").close(); else if (d.learn) lesson(d.learn); else if (d.lc) lesson(shown[0], d.lc); else if (d.lv !== undefined) { save.lv = d.lv; keep(); picks(); } else if (d.try) { $("dlg").close(); $("mway").value = d.try; $("mcoin").value = shown[1]; rules(); location.hash = "you"; } else if (d.half) sell(d.half, .5); else if (d.all) sell(d.all, 1); else if (d.b) open(d.b); else if (d.dc) open(shown[0], d.dc);
   else if (d.s) { save.stars = save.stars.includes(d.s) ? save.stars.filter(x => x !== d.s) : [...save.stars, d.s]; keep(); cards(); } else if (d.f !== undefined) { save.fam = d.f; keep(); fams(); cards(); } else if (d.c) { save.coin = d.c; keep(); coach(); }
 });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
