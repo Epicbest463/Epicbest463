@@ -2,11 +2,12 @@
 
 Trades fake money on real prices. It cannot place real orders.
 
-## The app
+## The live monitor
 
-Open `app.html` in a browser. Nothing to install. It places practice orders for
-5 strategies on 8 coins, explains each one, and scores them against a past test and
-a practice test on new prices.
+`index.html` is the whole site: open it in a browser, or host it with GitHub Pages at
+https://epicbest463.github.io/Epicbest463/paperbot/ once Pages is turned on for this branch.
+It shows every order, balance and chart for 5 strategies on 8 coins, updates prices
+every 5 seconds, and scores each bot on a past test and a practice test.
 
 Practice started 2026-12-23 20:00 UTC (ETH, SOL and the daily dip strategy: 2026-12-24
 00:00 UTC). Do not move that date or edit a running

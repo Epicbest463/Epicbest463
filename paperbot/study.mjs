@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-const html = readFileSync(new URL("./app.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const code = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 // curl, because it honours proxy settings on every Node version
 const fetch = async url => {
