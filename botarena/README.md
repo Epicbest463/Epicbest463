@@ -1,6 +1,6 @@
 # Bot arena
 
-50 bots paper trade fake $50 accounts on real prices. It cannot place real orders.
+60 bots paper trade fake $50 accounts on real prices. It cannot place real orders.
 Open `index.html` in a browser: it is one file and needs no install. It fetches live
 prices while open and falls back to the prices saved inside it when offline.
 
@@ -20,10 +20,13 @@ so nothing has to stay running.
 |---|---|---|
 | Crash Catcher | $53.15 | $52.06 |
 | Just Hold | $13.45 | $40.20 |
-| Luckiest of 50 random bots | $36.49 | $49.78 |
+| Luckiest of 60 random bots | $36.49 | $49.78 |
 
 No other bot made money in both. Crash Catcher is fragile: 60 trades from about 25
-separate days, and a 12% trigger instead of 15% lost money ($30.1 and $48.2).
+separate days, a 12% trigger instead of 15% lost money ($30.1 and $48.2), and acting 4 hours
+late lost money in the past test ($48.7).
+
+Ten bots were added on 2026-12-23, before live practice began. None passed the past tests.
 
 ## Assumptions
 

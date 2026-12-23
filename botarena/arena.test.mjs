@@ -6,7 +6,7 @@ function fake(n, end = e.START) {
   return Object.fromEntries(e.COINS.map(c => { let p = 100; return [c, Array.from({ length: n }, (_, i) => { const o = p; p *= Math.exp((rnd() - .5) * (rnd() < .04 ? .4 : .06)); return [end - (n - i) * H, o, Math.max(o, p) * (1 + rnd() * rnd() * .06), Math.min(o, p) * (1 - rnd() * rnd() * .06), p, 1e6 * (.2 + rnd() * (rnd() < .05 ? 8 : 1))]; })]; }));
 }
 const raw = fake(1500), m = e.align(raw), get = e.signals(m);
-test("there are exactly 50 different bots", () => { assert.equal(e.BOTS.length, 50); assert.equal(new Set(e.BOTS.map(b => b.id)).size, 50); assert.equal(new Set(e.BOTS.map(b => b.icon)).size, 50); for (const b of e.BOTS) assert.ok(e.FAMILIES.includes(b.family)); });
+test("there are exactly 60 different bots", () => { assert.equal(e.BOTS.length, 60); assert.equal(new Set(e.BOTS.map(b => b.id)).size, 60); assert.equal(new Set(e.BOTS.map(b => b.icon)).size, 60); for (const b of e.BOTS) assert.ok(e.FAMILIES.includes(b.family)); });
 test("every bot gives a clean 0..1 answer and actually trades", () => {
   for (const b of e.BOTS) { let moved = 0; for (const c of e.COINS) { const s = get(b.id, c); assert.equal(s.length, 1500); s.forEach((v, i) => { assert.ok(v >= 0 && v <= 1, b.id); if (i && v !== s[i - 1]) moved++; }); } if (!["dca", "hold"].includes(b.id)) assert.ok(moved > 0 || b.id === "miser", b.id + " never trades"); }
 });

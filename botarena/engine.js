@@ -1,11 +1,11 @@
-// Trading engine: indicators, 50 bots, and a fake-money account. No network, no real orders.
+// Trading engine: indicators, 60 bots, and a fake-money account. No network, no real orders.
 // A bot returns, for every 4-hour candle, how much of its money it wants in the coin (0 to 1).
 // It decides at a candle's close and the account trades at the NEXT candle's open.
 const COINS = ["BTC", "ETH", "SOL", "DOGE", "SHIB", "PEPE", "WIF", "BONK"];
 const H4 = 4 * 3600e3, DAY = 6, STAKE = 50;
 const START = Date.UTC(2026, 11, 24);          // live practice begins. Never move it.
 const RECENT = START - 182 * 864e5;            // last 6 months before that = the "recent" test
-const FAMILIES = ["Trend", "Breakout", "Buy the dip", "Volume", "Patterns & timing", "Money rules", "Claude's own", "Yardsticks"];
+const FAMILIES = ["Trend", "Breakout", "Buy the dip", "Volume", "Patterns & timing", "Money rules", "Made by Claude", "Yardsticks"];
 
 // ---------- indicators ----------
 const arr = (n, f) => { const o = new Float64Array(n); for (let i = 0; i < n; i++) o[i] = f(i); return o; };
@@ -47,7 +47,7 @@ const when = (b, f) => arr(b.n, i => i >= 200 && f(i) ? 1 : 0);
 const up = (x, y, i) => x[i] > y[i] && x[i - 1] <= y[i - 1];
 
 // ---------- the bots: [id, name, family, icon, what it does, signal(b, market, coin, get)] ----------
-const T = "Trend", B = "Breakout", D = "Buy the dip", V = "Volume", P = "Patterns & timing", M = "Money rules", C = "Claude's own", Y = "Yardsticks";
+const T = "Trend", B = "Breakout", D = "Buy the dip", V = "Volume", P = "Patterns & timing", M = "Money rules", C = "Made by Claude", Y = "Yardsticks";
 const BOTS = [
   ["golden", "Golden Cross", T, "sunrise", "Holds while the 50-candle average is above the 200-candle average.", b => { const f = sma(b.c, 50), s = sma(b.c, 200); return when(b, i => f[i] > s[i]); }],
   ["fastcross", "Fast Cross", T, "zap", "Holds while a quick average is above a slower one. Reacts sooner, gets faked out more.", b => { const f = ema(b.c, 12), s = ema(b.c, 48); return when(b, i => f[i] > s[i]); }],
@@ -103,6 +103,18 @@ const BOTS = [
   ["zoom", "Zoom Out", C, "telescope", "Month, week and day charts must all point up before it buys. Leaves when the week turns.", b => { const x = roc(b.c, 180), y = roc(b.c, 42), z = roc(b.c, 6); return run(b, i => x[i] > .05 && y[i] > .03 && z[i] > 0, i => y[i] < -.03); }],
   ["brake", "Momentum + Brakes", C, "car", "Rides strong moves, but leaves the moment the coin turns twice as wild as usual.", b => { const r = arr(b.n, i => i ? Math.log(b.c[i] / b.c[i - 1]) : 0), f = sd(r, 12), s = sd(r, 120), m = roc(b.c, 60); return run(b, i => m[i] / (s[i] * Math.sqrt(60)) > .8 && f[i] < s[i] * 1.5, i => m[i] < 0 || (f[i] > s[i] * 2 && b.c[i] < b.c[i - 3])); }],
   ["learner", "The Student", C, "graduation-cap", "Every week, copies whichever of six bots did best over the last 60 days, after fees. Cash if none made money.", (b, m, k, get) => { const s = ["supertrend", "turtle", "rsi", "zscore", "council", "whale"].map(x => get(x, k)), p = s.map(x => { let q = 0; return arr(b.n, i => q += i > 1 ? x[i - 2] * Math.log(b.c[i] / b.c[i - 1]) - .02 * Math.abs(x[i - 1] - x[i - 2]) : 0); }); let pick = -1; return arr(b.n, i => { if (i < 560) return 0; if (Math.floor(b.t[i] / H4) % 42 === 0) { pick = -1; let best = .02; p.forEach((x, j) => { const g = x[i] - x[i - 360]; if (g > best) { best = g; pick = j; } }); } return pick < 0 ? 0 : s[pick][i]; }); }],
+
+  // Added before live practice began. Written once from the idea, not tuned to the results.
+  ["monthly", "Monthly Check", T, "calendar-check", "Looks at the chart only once a month. Holds if price is above its 100-day average.", b => { const s = sma(b.c, 600); let on = 0; return arr(b.n, i => { if (i < 599) return 0; if (i === 599 || Math.floor(b.t[i] / H4) % 180 === 0) on = b.c[i] > s[i] ? 1 : 0; return on; }); }],
+  ["guard", "Bitcoin Bodyguard", T, "shield", "Holds only when both Bitcoin and this coin are above their 50-day averages.", (b, m) => { const s = sma(b.c, 300), q = sma(m.BTC.c, 300); return run(b, i => b.c[i] > s[i] * 1.02 && m.BTC.c[i] > q[i] * 1.01, i => b.c[i] < s[i] * .97 || m.BTC.c[i] < q[i] * .98); }],
+  ["half", "Half Off", M, "scissors", "Buys a 20-day high, sells half after a 15% gain, and lets the rest run with a trailing stop.", b => { const h = hi(b.h, 120); let q = 0, px = 0, top = 0; return arr(b.n, i => { if (i < 200) return 0; const c = b.c[i]; if (!q) { if (c > h[i - 1]) { q = 1; px = top = c; } } else { top = Math.max(top, c); if (c < top * .85 || c < px * .9) q = 0; else if (q === 1 && c > px * 1.15) q = .5; } return q; }); }],
+  ["locker", "Profit Locker", M, "lock", "Holds, sells after a 20% gain, then waits for a 10% dip before buying again.", b => { let on = true, px = b.c[0]; return arr(b.n, i => { const c = b.c[i]; if (on && c > px * 1.2) { on = false; px = c; } else if (!on && c < px * .9) { on = true; px = c; } return on ? 1 : 0; }); }],
+  ["ladder", "Fear Ladder", M, "hand-coins", "Buys a third at 30%, 45% and 60% below the 100-day high. Sells when most of the fall is recovered.", b => { const h = hi(b.h, 600); let q = 0; return arr(b.n, i => { if (i < 200) return 0; const d = 1 - b.c[i] / h[i]; if (d < .15) q = 0; else q = Math.max(q, d > .6 ? 1 : d > .45 ? 2 / 3 : d > .3 ? 1 / 3 : 0); return q; }); }],
+  ["panic", "Panic Button", C, "siren", "Buys only when at least half of all 8 coins fell 10% in a day. Aims for 15% within 10 days.", (b, m) => { const r = COINS.map(x => roc(m[x].c, 6)); return run(b, i => r.filter(x => x[i] < -.1).length >= 4, null, { take: .15, stop: .15, max: 60 }); }],
+  ["second", "Second Chance", C, "repeat-2", "After a 20% fall, skips the first bounce and buys if price returns to the low and holds it.", b => { const l = lo(b.l, 60), h = hi(b.h, 60); return run(b, i => { let k = i; for (let j = i - 59; j <= i; j++) if (b.l[j] === l[i]) { k = j; break; } let top = 0; for (let j = k; j <= i; j++) top = Math.max(top, b.c[j]); return l[i] < h[i] * .8 && i - k >= 6 && top > l[i] * 1.08 && b.c[i] < l[i] * 1.04 && b.c[i] > b.o[i]; }, null, { take: .15, stop: .07, max: 90 }); }],
+  ["catchup", "Catch-Up", C, "git-compare", "Compares this coin with Bitcoin. Buys when it has fallen unusually far behind.", (b, m, k) => { const x = arr(b.n, i => Math.log(b.c[i] / (k === "BTC" ? (m.ETH.c[i]) : m.BTC.c[i]))), a = sma(x, 180), s = sd(x, 180); return run(b, i => x[i] < a[i] - 2.2 * s[i], i => x[i] > a[i], { stop: .2, max: 180 }); }],
+  ["breadth", "Team Spirit", C, "signal", "Buys when 6 of the 8 coins are above their 20-day averages. Leaves when only 3 are.", (b, m) => { const s = COINS.map(x => [m[x].c, sma(m[x].c, 120)]), n = i => s.filter(([c, a]) => c[i] > a[i]).length; return run(b, i => n(i) >= 6, i => n(i) <= 3); }],
+  ["calm", "Calm Waters", C, "leaf", "Buys rising coins only while they are unusually calm. Leaves when the water gets rough.", b => { const r = arr(b.n, i => i ? Math.log(b.c[i] / b.c[i - 1]) : 0), f = sd(r, 30), s = sd(r, 180), a = sma(b.c, 200); return run(b, i => b.c[i] > a[i] && a[i] > a[i - 30] && f[i] < s[i] * .7, i => b.c[i] < a[i] * .97 || f[i] > s[i] * 1.6); }],
 
   ["hold", "Just Hold", Y, "gem", "Buys once and never sells. Any bot that can't beat this isn't worth the effort.", b => arr(b.n, () => 1)],
   ["coin", "Coin Flip", Y, "coins", "Flips a coin every 2 days. Any bot that can't beat this has no skill.", (b, m, k) => { const z = COINS.indexOf(k) * 7919; return arr(b.n, i => noise(Math.floor(b.t[i] / H4 / 12) * 31 + z) < .5 ? 0 : 1); }],
@@ -178,16 +190,23 @@ function judge(r, h, bar, days) {
   const old = checks.slice(0, 4).every(Boolean);
   return { checks, status: !old ? "failed" : checks[4] === null ? "trial" : checks[4] ? "passed" : "failed" };
 }
+// Two generic stress tests over past + recent: act one candle (4 hours) late, and drop the bot's best coin.
+function stress(market, get, id, W, fee, cs) {
+  const net = (f, keep = cs) => ["past", "recent"].map(w => pool(keep.map(c => account(market[c], f(c), c, ...W[w], fee, id === "dca"))).net);
+  const late = net(c => { const s = get(id, c); return arr(s.length, i => i ? s[i - 1] : 0); }), norm = c => get(id, c);
+  const total = c => ["past", "recent"].reduce((x, w) => x + account(market[c], norm(c), c, ...W[w], fee, id === "dca").net, 0), best = [...cs].sort((a, b) => total(b) - total(a))[0];
+  return { late, best, without: net(norm, cs.filter(c => c !== best)) };
+}
 // Averages one bot's 8 accounts into a single $50 result.
 function pool(rs) {
   const avg = f => rs.reduce((x, r) => x + f(r), 0) / rs.length, sum = f => rs.reduce((x, r) => x + f(r), 0);
   return { net: avg(r => r.net), dd: avg(r => r.dd), fees: avg(r => r.fees), done: sum(r => r.done), wins: sum(r => r.wins), up: rs.filter(r => r.net > STAKE).length, of: rs.length, curve: rs[0].curve.map((_, i) => avg(r => r.curve[i])) };
 }
-// The luck bar: 50 bots that trade at random. A real method should beat the luckiest one.
+// The luck bar: as many random bots as there are real ones. A real method should beat the luckiest.
 function luck(market, [a, z], fee, cs = COINS) {
   if (z <= a) return STAKE;
   let best = 0;
-  for (let k = 0; k < 50; k++) {
+  for (let k = 0; k < BOTS.length; k++) {
     const len = 6 + Math.floor(noise(k + 5e5) * 150);
     best = Math.max(best, cs.reduce((x, c, j) => x + account(market[c], arr(market[c].n, i => noise(Math.floor(i / len) * 977 + k * 13007 + j * 101) < .5 ? 0 : 1), c, a, z, fee).net, 0) / cs.length);
   }
