@@ -37,3 +37,27 @@ test("chase buys after a jump and pays costs", () => {
   const r = e.chase(bars).jumps;
   assert.equal(r.n, 1); assert.equal(r.wins, 0); assert.ok(r.mid < -0.01 && r.mid > -0.013);
 });
+// Practice prices that follow `next`, after a past that dips sharply and recovers so the dip bot passes the past test.
+function practice(next, n = 900) {
+  const start = e.STRATEGIES.dip.start, c = []; let x = 100;
+  for (let i = 0; i < 2000; i++) c.push(x *= i % 60 < 5 ? 0.97 : i % 60 < 15 ? 1.017 : 1);
+  for (let i = 0; i < n; i++) c.push(x *= next(i));
+  return c.map((v, i) => [start + (i - 2000) * H, i ? c[i - 1] : v, v]);
+}
+test("daily check removes a bot that loses over 15%, at midnight UTC, for good", () => {
+  const crash = practice(i => i < 60 ? 0.985 : 1.01), r = e.study(crash, "dip", "DOGE");
+  assert.ok(r.pastOK && r.removed); assert.match(r.verdict, /15%/);
+  assert.equal(r.removedAt % 864e5, 0); assert.ok(r.live.net < 85); assert.equal(r.live.units, 0);
+  assert.equal(r.live.orders.at(-1).side, "Sell");
+  // same answer the day it happens as months later, so the recovery can't bring it back
+  const then = e.study(crash.filter(b => b[0] <= r.removedAt), "dip", "DOGE");
+  assert.equal(then.removedAt, r.removedAt); assert.equal(then.live.net, r.live.net);
+  assert.ok(!e.study(crash.filter(b => b[0] < r.removedAt), "dip", "DOGE").removed);
+});
+test("daily check keeps a bot that keeps working, and drops one that failed the past test", () => {
+  // sharp dips that bounce, then drift back down, so buying dips beats holding
+  const good = practice(i => { const k = i % 60; return k < 5 ? 0.97 : k < 15 ? 1.02 : 0.9989 * (k % 2 ? 1.005 : 1 / 1.005); }), r = e.study(good, "dip", "DOGE");
+  assert.ok(r.pastOK && !r.removed && r.liveOK, r.verdict);
+  const bad = closes.map((c, i) => [e.STRATEGIES.dip.start + (i - 1000) * H, 100 * 0.999 ** i, 100 * 0.999 ** (i + 1)]);
+  assert.ok(e.study(bad, "trend", "DOGE").removed);
+});

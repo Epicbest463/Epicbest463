@@ -26,6 +26,7 @@ ol{padding-left:22px;margin:0}li{margin:8px 0}:focus-visible{outline:2px solid v
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.9rem;color:var(--dim)}.key{display:inline-block;width:16px;height:2px;vertical-align:middle;margin-right:7px}
 .chart{position:relative;margin-top:8px}.chart svg{display:block;width:100%;height:240px;touch-action:pan-y}.chart text{fill:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
 .tip{position:absolute;top:0;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:.85rem;white-space:nowrap}
+details{margin-top:14px}summary{cursor:pointer;color:var(--s1);padding:6px 0}
 .empty{padding:28px 0;color:var(--dim)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;margin-top:10px}
@@ -40,15 +41,16 @@ ol{padding-left:22px;margin:0}li{margin:8px 0}:focus-visible{outline:2px solid v
 <section><h2 id="heroname"></h2><div class="hero" id="total"></div><p id="totalsub"></p>
 <div class="tiles" id="tiles"></div></section>
 <section><h2>Total value over time</h2><div id="totalchart"></div></section>
-<section><h2>Every bot</h2><p class="dim">Each card is one bot with its own fake $100. Choose one to see its details. The dashed line is $100, and each chart has its own scale.</p>
+<section><h2>Bots worth keeping</h2><p class="dim">Each card is one bot with its own fake $100. A check at midnight UTC every day removes the ones that stop working. Choose one to see its details. The dashed line is $100, and each chart has its own scale.</p>
 <label>Charts <select id="cardperiod"><option value="live">Practice, new prices</option><option value="past">Past test</option></select></label>
-<div id="cards" class="cards"></div></section>
+<p id="nokeep" class="empty" hidden>No bot is good enough to keep right now.</p><div id="cards" class="cards"></div></section>
 <section><h2>Live prices</h2><div class="tiles" id="prices"></div></section>
 <section><h2>Every move</h2>
 <label>Coin <select id="fcoin"></select></label><label>Strategy <select id="fstrategy"></select></label>
 <div id="feed" class="tall" tabindex="0" aria-label="Order list"></div></section>
 <section><h2>Which strategy is doing best</h2><div id="bystrategy" class="scroll"></div></section>
-<section><h2>All bots</h2><p class="dim">Each bot is one strategy on one coin with its own fake $100. Choose one to see its details.</p><div id="board" class="scroll"></div></section>
+<section><h2>Compare the kept bots</h2><p class="dim">Each bot is one strategy on one coin with its own fake $100. Choose one to see its details.</p><div id="board" class="scroll"></div>
+<details><summary id="goneCount"></summary><p class="dim">Kept on record so the results above don't look better than they are.</p><div id="gone" class="scroll"></div></details></section>
 <section id="bot"><h2>One bot up close</h2>
 <label>Coin <select id="coin"></select></label><label>Strategy <select id="strategy"></select></label><label>Chart <select id="period"><option value="live">Practice, new prices</option><option value="past">Past test</option></select></label>
 <div class="tiles" id="botnow"></div><p id="how"></p><div id="botchart"></div>
@@ -57,12 +59,13 @@ ol{padding-left:22px;margin:0}li{margin:8px 0}:focus-visible{outline:2px solid v
 <section><h2>How a bot earns a pass</h2>
 <p><b>Past test:</b> after costs, it made money overall and in at least 60% of separate 90-day periods.</p>
 <p><b>Practice test:</b> at least 8 weeks and 5 completed trades on new prices, ending up ahead of both $100 and simply buying and holding the coin.</p>
+<p><b>Daily check:</b> at midnight UTC, a bot is removed for good if it is down more than 15% in practice, or if it has finished its practice test and is not passing. Bots that failed the past test never start.</p>
 <p>With this many bots running, one can pass by luck. A pass means "worth studying", not "will make money".</p>
 <p class="dim">Each order pays a 0.4% fee and 0.2% slippage. Bots decide when a 4-hour candle closes. Orders are worked out from Binance's public prices, so nothing is missed while this page is closed.</p></section>
 </div></main>
 <script id="engine">
 const COINS = ["DOGE", "SHIB", "PEPE", "WIF", "BONK", "BTC", "ETH", "SOL"];
-const BAR = 4 * 3600e3, DAY = 864e5, WARMUP = 200, FEE = 0.004, SLIP = 0.002, CASH = 100;
+const BAR = 4 * 3600e3, DAY = 864e5, WARMUP = 200, FEE = 0.004, SLIP = 0.002, CASH = 100, MAX_LOSS = 0.15;
 const HISTORY = Date.UTC(2024, 3, 1);
 // Practice start. Never move this or edit a strategy's rules once it is running:
 // that would turn new results into hindsight. Add a new strategy with its own start.
@@ -133,19 +136,39 @@ function trade(bars, targets, from, to) {
   return { orders, series, cash, units, fees, drop, value: cash + units * last, net: cash + units * last * (1 - SLIP) * (1 - FEE) };
 }
 
+// The daily check, at every 00:00 UTC, using only prices known by then. Once removed, a bot stays removed.
+function dailyCheck(bars, targets, hold, cut, start) {
+  for (let i = cut + 1; i < bars.length; i++) {
+    if (bars[i][0] % DAY) continue;
+    const live = trade(bars, targets, cut, i), holdRun = trade(bars, hold, cut, i), sells = live.orders.filter(o => o.side === "Sell");
+    const why = live.net < CASH * (1 - MAX_LOSS) ? `Lost over ${MAX_LOSS * 100}% in practice`
+      : (bars[i][0] - start) / DAY >= 56 && sells.length >= 5 && !(live.net > CASH && live.net > holdRun.net) ? "Failed practice test" : "";
+    if (!why) continue;
+    if (live.units) { // sell what it still holds
+      live.fees += live.units * bars[i - 1][2] * (1 - SLIP) * FEE;
+      live.orders.push({ t: bars[i][0], side: "Sell", p: bars[i - 1][2], v: live.net, profit: live.net - (sells.at(-1)?.v ?? CASH), why: "Removed by the daily check" });
+    }
+    live.units = 0; live.cash = live.value = live.series.at(-1)[1] = live.net;
+    holdRun.units = 0; holdRun.cash = holdRun.value = holdRun.net;
+    return { t: bars[i][0], why, live, holdRun };
+  }
+  return null;
+}
+
 function study(bars, key, coin) {
   const s = STRATEGIES[key], start = Math.max(s.start, COIN_START[coin] || 0);
   const targets = s.rule(bars.map(b => b[2]), bars.map(b => b[0])), hold = bars.map(() => 1);
   let cut = bars.findIndex(b => b[0] >= start); if (cut < 0) cut = bars.length;
   const W = 90 * DAY / BAR; let wins = 0, windows = 0;
   for (let end = cut; end - W >= WARMUP; end -= W) { windows++; if (trade(bars, targets, end - W, end).net > CASH) wins++; }
-  const pastRun = trade(bars, targets, WARMUP, cut), past = pastRun.net, live = trade(bars, targets, cut, bars.length);
-  const holdRun = trade(bars, hold, cut, bars.length), holdNet = holdRun.net, pastHoldRun = trade(bars, hold, WARMUP, cut);
+  const pastRun = trade(bars, targets, WARMUP, cut), past = pastRun.net;
+  const pastOK = windows > 0 && past > CASH && wins / windows >= 0.6, out = pastOK ? dailyCheck(bars, targets, hold, cut, start) : null;
+  const live = out ? out.live : trade(bars, targets, cut, bars.length);
+  const holdRun = out ? out.holdRun : trade(bars, hold, cut, bars.length), holdNet = holdRun.net, pastHoldRun = trade(bars, hold, WARMUP, cut);
   const days = Math.max(0, (bars.at(-1)[0] - start) / DAY), done = live.orders.filter(o => o.side === "Sell").length;
-  const pastOK = windows > 0 && past > CASH && wins / windows >= 0.6;
-  const enough = days >= 56 && done >= 5, liveOK = enough && live.net > CASH && live.net > holdNet;
-  const verdict = liveOK && pastOK ? "Passed both: study it" : !pastOK ? "Failed past test" : enough ? "Failed practice test" : "Passed past test, still practicing";
-  return { key, start, past, pastHold: pastHoldRun.net, pastRun, pastHoldRun, holdRun, wins, windows, live, holdNet, days, done, pastOK, liveOK, enough, verdict };
+  const enough = days >= 56 && done >= 5, liveOK = !out && enough && live.net > CASH && live.net > holdNet;
+  const verdict = liveOK && pastOK ? "Passed both: study it" : !pastOK ? "Failed past test" : out ? out.why : enough ? "Failed practice test" : "Passed past test, still practicing";
+  return { key, start, past, pastHold: pastHoldRun.net, pastRun, pastHoldRun, holdRun, wins, windows, live, holdNet, days, done, pastOK, liveOK, enough, verdict, removed: !pastOK || !!out, removedAt: out ? out.t : null };
 }
 
 // What if you bought right after every 15% one-day jump and sold a week later, costs included?
@@ -184,7 +207,7 @@ const day = t => new Date(t).toLocaleDateString([], { month: "short", day: "nume
 const price = p => "$" + (p < 1 ? p.toPrecision(4) : p.toLocaleString("en-US", { maximumFractionDigits: 2 }));
 const tone = v => v > .005 ? "good" : v < -.005 ? "bad" : "", put = (id, h) => { if ($(id)._h !== h) $(id).innerHTML = $(id)._h = h; };
 const table = (head, rows) => `<table><tr>${head}</tr>${rows.join("")}</table>`;
-let data = {}, results = {}, pick = null, busy = false, bots = [];
+let data = {}, results = {}, pick = null, busy = false, all = [], bots = [], entered = []; // every bot, the ones kept, and the ones that were good enough to start practice
 try { pick = JSON.parse(localStorage.getItem("pick")); } catch {}
 
 // ---- line chart: series = [{ name, color, points: [[time, value]] }] ----
@@ -224,7 +247,7 @@ function sum(runs) {
 }
 const thin = (s, max = 700) => { const k = Math.ceil(s.length / max); return s.filter((_, i) => i % k === 0 || i === s.length - 1); };
 
-function chosen() { return bots.find(x => pick && x.coin === pick.coin && x.key === pick.strategy) || bots[0]; }
+function chosen() { return all.find(x => pick && x.coin === pick.coin && x.key === pick.strategy) || bots[0] || all[0]; }
 function choose(coin, strategy) {
   pick = { coin, strategy };
   try { localStorage.setItem("pick", JSON.stringify(pick)); } catch {}
@@ -233,36 +256,41 @@ function choose(coin, strategy) {
 const resultText = x => x.pastOK && x.liveOK ? `<b class="good">${x.verdict}</b>` : x.pastOK && !x.enough ? x.verdict : `<span class="dim">${x.verdict}</span>`;
 
 function draw() { // everything; runs when candles or prices change
-  if (!bots.length) return;
+  if (!all.length) return;
   $("app").hidden = false;
-  const start = CASH * bots.length, total = bots.reduce((s, b) => s + b.live.value, 0), totals = sum(bots.map(b => b.live.series)), holds = sum(bots.map(b => b.holdRun.series));
-  const sells = bots.flatMap(b => b.live.orders.filter(o => o.side === "Sell")), wins = sells.filter(o => o.profit > 0).length;
+  const start = CASH * entered.length, total = entered.reduce((s, b) => s + b.live.value, 0), totals = sum(entered.map(b => b.live.series)), holds = sum(entered.map(b => b.holdRun.series));
+  const sells = entered.flatMap(b => b.live.orders.filter(o => o.side === "Sell")), wins = sells.filter(o => o.profit > 0).length;
   const dayAgo = Date.now() - DAY, ref = totals.filter(p => p[0] + BAR <= dayAgo).at(-1)?.[1] ?? start, began = Date.now() >= T0;
-  put("heroname", `All ${bots.length} bots together`); put("total", usd(total));
-  put("totalsub", began ? `<span class="${tone(total - start)}">${signed(total - start)} (${pct(total / start - 1)})</span> since ${when(T0)}. Started with ${usd(start)}.` : `Started with ${usd(start)}. The first orders can go in ${when(T0)}.`);
+  put("heroname", `${bots.length} bot${bots.length === 1 ? "" : "s"} kept, ${all.length - bots.length} removed`); put("total", usd(total));
+  put("totalsub", began ? `<span class="${tone(total - start)}">${signed(total - start)} (${pct(total / (start || 1) - 1)})</span> since ${when(T0)}. Started with ${usd(start)}.` : `Started with ${usd(start)}. The first orders can go in ${when(T0)}.`);
   put("tiles", [["Last 24 hours", `<span class="${tone(total - ref)}">${signed(total - ref)}</span>`], ["Holding a coin now", `${bots.filter(b => b.live.units).length} of ${bots.length}`],
-    ["Orders placed", bots.reduce((s, b) => s + b.live.orders.length, 0)], ["Winning trades", sells.length ? `${wins} of ${sells.length}` : "None finished"],
-    ["Fees paid", usd(bots.reduce((s, b) => s + b.live.fees, 0))], ["Passed both tests", bots.filter(b => b.pastOK && b.liveOK).length]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(""));
+    ["Orders placed", entered.reduce((s, b) => s + b.live.orders.length, 0)], ["Winning trades", sells.length ? `${wins} of ${sells.length}` : "None finished"],
+    ["Fees paid", usd(entered.reduce((s, b) => s + b.live.fees, 0))], ["Passed both tests", entered.filter(b => b.pastOK && b.liveOK).length]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(""));
   $("totalchart").dataset.key = "total";
-  chart($("totalchart"), totals.length ? [{ name: "All bots", color: "var(--s1)", points: thin(totals), base: start }, { name: "Just holding the coins", color: "var(--s2)", points: thin(holds) }] : [], day);
+  chart($("totalchart"), totals.length ? [{ name: "The bots", color: "var(--s1)", points: thin(totals), base: start }, { name: "Just holding the coins", color: "var(--s2)", points: thin(holds) }] : [], day);
   put("prices", COINS.filter(c => data[c]).map(c => { const b = data[c]; const ch = b.at(-1)[2] / b.at(-7)[1] - 1; return `<div><b>${price(b.at(-1)[2])}</b><span>${c} <span class="${tone(ch)}">${pct(ch)}</span> in 24h</span></div>`; }).join(""));
-  put("bystrategy", table(`<th>Strategy</th><th>Average balance</th><th>Bots in profit</th><th>Winning trades</th><th class="wide">Fees paid</th><th class="wide">Average trade</th>`, Object.entries(STRATEGIES).map(([k, s]) => {
-    const b = bots.filter(x => x.key === k), done = b.flatMap(x => x.live.orders.filter(o => o.side === "Sell")), avg = b.reduce((n, x) => n + x.live.value, 0) / b.length;
+  put("bystrategy", table(`<th>Strategy</th><th>Average balance</th><th>Bots in profit</th><th>Winning trades</th><th class="wide">Fees paid</th><th class="wide">Average trade</th>`, Object.entries(STRATEGIES).filter(([k]) => entered.some(x => x.key === k)).map(([k, s]) => {
+    const b = entered.filter(x => x.key === k), done = b.flatMap(x => x.live.orders.filter(o => o.side === "Sell")), avg = b.reduce((n, x) => n + x.live.value, 0) / b.length;
     return { avg, h: `<tr><td>${s.name}</td><td class="${tone(avg - CASH)}">${usd(avg)}</td><td>${b.filter(x => x.live.value > CASH + .005).length} of ${b.length}</td><td>${done.filter(o => o.profit > 0).length} of ${done.length}</td><td class="wide">${usd(b.reduce((n, x) => n + x.live.fees, 0))}</td><td class="wide">${done.length ? signed(done.reduce((n, o) => n + o.profit, 0) / done.length) : "None yet"}</td></tr>` };
   }).sort((a, b) => b.avg - a.avg).map(x => x.h)));
-  for (const b of bots) for (const c of document.querySelectorAll(`[data-bal="${b.coin}-${b.key}"]`)) { c.textContent = usd(b.live.value); c.className = tone(b.live.value - CASH); }
+  for (const b of all) for (const c of document.querySelectorAll(`[data-bal="${b.coin}-${b.key}"]`)) { c.textContent = usd(b.live.value); c.className = tone(b.live.value - CASH); }
   drawBot();
 }
 function drawFeed() {
   const c = $("fcoin").value, k = $("fstrategy").value;
-  const f = bots.filter(b => (!c || b.coin === c) && (!k || b.key === k)).flatMap(b => b.live.orders.map(o => ({ ...o, b }))).sort((a, b) => b.t - a.t);
+  const f = entered.filter(b => (!c || b.coin === c) && (!k || b.key === k)).flatMap(b => b.live.orders.map(o => ({ ...o, b }))).sort((a, b) => b.t - a.t);
   put("feed", f.length ? table(`<th>When</th><th>Move</th><th>Bot</th><th>Profit</th><th class="wide">Price</th><th class="wide">Why</th>`, f.slice(0, 300).map(o =>
-    `<tr><td>${when(o.t)}</td><td>${o.side} ${o.b.coin}</td><td>${STRATEGIES[o.b.key].name}</td><td class="${o.profit === undefined ? "dim" : tone(o.profit)}">${o.profit === undefined ? "" : signed(o.profit)}</td><td class="wide">${price(o.p)}</td><td class="wide">${STRATEGIES[o.b.key][o.side.toLowerCase()]}</td></tr>`)) + (f.length > 300 ? `<p class="dim">Showing the latest 300 of ${f.length}.</p>` : "")
+    `<tr><td>${when(o.t)}</td><td>${o.side} ${o.b.coin}</td><td>${STRATEGIES[o.b.key].name}</td><td class="${o.profit === undefined ? "dim" : tone(o.profit)}">${o.profit === undefined ? "" : signed(o.profit)}</td><td class="wide">${price(o.p)}</td><td class="wide">${o.why || STRATEGIES[o.b.key][o.side.toLowerCase()]}</td></tr>`)) + (f.length > 300 ? `<p class="dim">Showing the latest 300 of ${f.length}.</p>` : "")
     : `<p class="empty">No moves yet. ${Date.now() < T0 ? `The first can happen ${when(T0)}.` : "The bots are waiting for a signal."}</p>`);
 }
 function drawBoard() {
   put("board", table(`<th>Bot</th><th>Balance</th><th>Now</th><th class="wide">Trades won</th><th class="wide">Worst drop</th><th class="wide">Past test: $100 became</th><th class="wide">90-day periods won</th><th>Result</th>`, bots.map(x =>
     `<tr><td><button data-c="${x.coin}" data-k="${x.key}">${STRATEGIES[x.key].name}, ${x.coin}</button></td><td data-bal="${x.coin}-${x.key}" class="${tone(x.live.value - CASH)}">${usd(x.live.value)}</td><td>${x.live.units ? "Holding" : "Cash"}</td><td class="wide">${x.live.orders.filter(o => o.profit > 0).length} of ${x.done}</td><td class="wide">${(x.live.drop * 100).toFixed(1)}%</td><td class="wide ${tone(x.past - CASH)}">${usd(x.past)}</td><td class="wide">${x.wins} of ${x.windows}</td><td>${resultText(x)}</td></tr>`)));
+  const gone = all.filter(x => x.removed);
+  put("goneCount", `Removed bots (${gone.length})`);
+  put("gone", table(`<th>Bot</th><th>Why</th><th class="wide">Removed</th><th>Past test: $100 became</th><th>90-day periods won</th>`, gone.map(x =>
+    `<tr><td><button data-c="${x.coin}" data-k="${x.key}">${STRATEGIES[x.key].name}, ${x.coin}</button></td><td>${x.verdict}</td><td class="wide">${x.removedAt ? when(x.removedAt) : "Before practice"}</td><td class="${tone(x.past - CASH)}">${usd(x.past)}</td><td>${x.wins} of ${x.windows}</td></tr>`)));
+  $("nokeep").hidden = bots.length > 0;
 }
 // ---- one card per bot, with a small chart ----
 const cardPoints = x => thin($("cardperiod").value === "past" ? x.pastRun.series : x.live.series, 150);
@@ -283,7 +311,7 @@ function drawCards() {
 function readCard(e) { // point at a small chart to read its value
   for (const n of $("cards").querySelectorAll(".note.on")) { n.classList.remove("on"); n.textContent = n.dataset.note; n.parentNode.querySelector(".x")?.removeAttribute("d"); }
   const svg = e.type === "pointermove" && e.target.closest("svg"); if (!svg) return;
-  const card = svg.closest(".card"), pts = cardPoints(bots.find(x => x.coin === card.dataset.c && x.key === card.dataset.k)), b = svg.getBoundingClientRect();
+  const card = svg.closest(".card"), pts = cardPoints(all.find(x => x.coin === card.dataset.c && x.key === card.dataset.k)), b = svg.getBoundingClientRect();
   const i = Math.max(0, Math.min(pts.length - 1, Math.round((e.clientX - b.left) / b.width * (pts.length - 1)))), n = card.querySelector(".note");
   n.classList.add("on"); n.textContent = `${day(pts[i][0])}: ${usd(pts[i][1])}`;
   svg.querySelector(".x").setAttribute("d", `M${i / (pts.length - 1) * 200},0V56`);
@@ -293,23 +321,23 @@ function drawBot() {
   put("coin", Object.keys(results).map(c => `<option>${c}</option>`).join("")); put("strategy", Object.entries(STRATEGIES).map(([k, x]) => `<option value="${k}">${x.name}</option>`).join(""));
   $("coin").value = r.coin; $("strategy").value = r.key;
   const next = Math.max(r.start, (Math.floor(bars.at(-1)[0] / step) + 1) * step);
-  put("botnow", [["Balance", `<span class="${tone(r.live.value - CASH)}">${usd(r.live.value)}</span>`], ["Now", !began ? "Not started" : r.live.units ? `Holding ${r.coin}` : "In cash"], [`${r.coin} price`, price(bars.at(-1)[2])], ["Next decision", when(next)], ["Fees paid", usd(r.live.fees)]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(""));
+  put("botnow", [["Balance", `<span class="${tone(r.live.value - CASH)}">${usd(r.live.value)}</span>`], ["Now", r.removed ? "Removed" : !began ? "Not started" : r.live.units ? `Holding ${r.coin}` : "In cash"], [`${r.coin} price`, price(bars.at(-1)[2])], ["Next decision", when(next)], ["Fees paid", usd(r.live.fees)]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(""));
   put("how", s.how);
   const past = $("period").value === "past", a = past ? r.pastRun : r.live, b = past ? r.pastHoldRun : r.holdRun;
   $("botchart").dataset.key = `${r.coin}-${r.key}-${past}`;
   chart($("botchart"), [{ name: "This bot", color: "var(--s1)", points: thin(a.series), base: CASH }, { name: `Just holding ${r.coin}`, color: "var(--s2)", points: thin(b.series) }], day);
-  const passed = bots.filter(x => x.pastOK && x.liveOK), hopeful = bots.filter(x => x.pastOK && !x.enough), many = passed.length > 1;
+  const passed = bots.filter(x => x.pastOK && x.liveOK), hopeful = bots.filter(x => !x.enough), many = passed.length > 1;
   put("guide", [
     r.pastOK ? `This bot passed the past test.` : `This bot failed the past test: $100 became ${usd(r.past)} and it won ${r.wins} of ${r.windows} periods. Follow it to learn, not because it looks good.`,
-    !began ? `Come back after ${when(r.start)}. Its first order can go in then.` : r.live.orders.length ? `Read its latest order below and the reason. You don't need to place anything.` : `Nothing to do yet. Staying in cash is a decision too.`,
+    r.removed ? `The daily check removed this bot: ${r.verdict.toLowerCase()}. It no longer counts in the totals${r.pastOK ? " beyond the result it ended with" : ""}.` : !began ? `Come back after ${when(r.start)}. Its first order can go in then.` : r.live.orders.length ? `Read its latest order below and the reason. You don't need to place anything.` : `Nothing to do yet. Staying in cash is a decision too.`,
     r.enough ? `Its practice test is finished: ${r.liveOK ? "it is passing" : "it is not passing"}.` : `Its practice test needs at least 56 days and 5 completed trades. So far: ${Math.floor(r.days)} days, ${r.done} trades.`,
-    passed.length ? `Worth studying: ${passed.map(x => `${STRATEGIES[x.key].name} on ${x.coin}`).join(", ")}. Real money can still be lost on ${many ? "these" : "this"}.` : `Keep real money out. Nothing has passed both tests${hopeful.length ? `, though ${hopeful.length} of ${bots.length} passed the past test and ${hopeful.length > 1 ? "are" : "is"} still practicing` : ""}.`,
+    passed.length ? `Worth studying: ${passed.map(x => `${STRATEGIES[x.key].name} on ${x.coin}`).join(", ")}. Real money can still be lost on ${many ? "these" : "this"}.` : `Keep real money out. Nothing has passed both tests${hopeful.length ? `, though ${hopeful.length} of ${all.length} passed the past test and ${hopeful.length > 1 ? "are" : "is"} still practicing` : ""}.`,
   ].map(x => `<li>${x}</li>`).join(""));
   const f = r.chase, never = f.jumps.n < 5;
   put("fomo", `<p>What happens if you buy ${r.coin} right after it jumps 15% in a day, then sell a week later?</p>` + (never ? `<p>${r.coin} ${f.jumps.n ? `has only done that ${f.jumps.n} time${f.jumps.n === 1 ? "" : "s"}` : "hasn't done that"} since April 2024, so there is too little to go on.</p>`
     : `<p><b>You would have lost money ${f.jumps.n - f.jumps.wins} of ${f.jumps.n} times.</b> The middle result was ${pct(f.jumps.mid)} and the average was ${pct(f.jumps.avg)}, after costs.</p><p class="dim">Buying at any random time instead: middle result ${pct(f.any.mid)}, average ${pct(f.any.avg)}.</p>`));
   put("orders", r.live.orders.length ? table(`<th>When</th><th>Order</th><th>Price</th><th>Profit</th><th class="wide">Account after</th><th>Why</th>`, [...r.live.orders].reverse().map(o =>
-    `<tr><td>${when(o.t)}</td><td>${o.side}</td><td>${price(o.p)}</td><td class="${tone(o.profit || 0)}">${o.profit === undefined ? "" : signed(o.profit)}</td><td class="wide">${usd(o.v)}</td><td>${s[o.side.toLowerCase()]}</td></tr>`)) : `<p class="dim">No orders yet.</p>`);
+    `<tr><td>${when(o.t)}</td><td>${o.side}</td><td>${price(o.p)}</td><td class="${tone(o.profit || 0)}">${o.profit === undefined ? "" : signed(o.profit)}</td><td class="wide">${usd(o.v)}</td><td>${o.why || s[o.side.toLowerCase()]}</td></tr>`)) : `<p class="dim">No orders yet.</p>`);
 }
 
 function setStatus(ok, text) { $("status").className = ok ? "on" : "bad"; $("status").textContent = text; }
@@ -323,19 +351,20 @@ async function refresh() { // candles: decides orders
   }));
   busy = false;
   const rank = r => (r.pastOK && r.liveOK ? 2e6 : r.pastOK ? 1e6 : 0) + r.wins / (r.windows || 1) * 1e3 + Math.min(r.past, 999) / 1e3;
-  bots = COINS.flatMap(c => results[c] || []).sort((a, b) => rank(b) - rank(a));
+  all = COINS.flatMap(c => results[c] || []).sort((a, b) => rank(b) - rank(a));
+  bots = all.filter(x => !x.removed); entered = all.filter(x => x.pastOK);
   failed.length ? setStatus(false, `Could not load ${failed.join(", ")}. Trying again.`) : setStatus(true, `Live, updated ${clock()}`);
-  if (!bots.length) return;
+  if (!all.length) return;
   drawCards(); drawBoard(); drawFeed(); draw();
 }
 async function tick() { // latest prices: moves balances only
   if (busy || document.hidden) return;
-  if (!bots.length || COINS.some(c => !data[c] || Date.now() >= data[c].at(-1)[0] + BAR + 3e3)) return refresh();
+  if (!all.length || COINS.some(c => !data[c] || Date.now() >= data[c].at(-1)[0] + BAR + 3e3)) return refresh();
   try {
     const r = await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=" + encodeURIComponent(JSON.stringify(COINS.map(c => c + "USDT"))));
     if (!r.ok) throw new Error(r.status);
     for (const { symbol, price: p } of await r.json()) data[symbol.slice(0, -4)].at(-1)[2] = +p;
-    for (const b of bots) for (const run of [b.live, b.holdRun]) if (run.series.length) { run.value = run.cash + run.units * data[b.coin].at(-1)[2]; run.series.at(-1)[1] = run.value; }
+    for (const b of all) for (const run of [b.live, b.holdRun]) if (run.series.length) { run.value = run.cash + run.units * data[b.coin].at(-1)[2]; run.series.at(-1)[1] = run.value; }
     setStatus(true, `Live, updated ${clock()}`); draw();
   } catch (e) { console.warn(e); setStatus(false, "Lost connection to the price feed. Trying again."); }
 }
@@ -345,8 +374,8 @@ $("fcoin").onchange = $("fstrategy").onchange = drawFeed; $("period").onchange =
 $("coin").onchange = $("strategy").onchange = () => choose($("coin").value, $("strategy").value);
 $("cardperiod").onchange = () => { $("cardperiod")._set = true; drawCards(); };
 $("cards").onpointermove = $("cards").onpointerleave = readCard;
-$("board").onclick = $("cards").onclick = e => { const b = e.target.closest("button"); if (b) { choose(b.dataset.c, b.dataset.k); $("bot").scrollIntoView(); } };
-addEventListener("resize", () => { if (bots.length) draw(); });
+$("board").onclick = $("cards").onclick = $("gone").onclick = e => { const b = e.target.closest("button"); if (b) { choose(b.dataset.c, b.dataset.k); $("bot").scrollIntoView(); } };
+addEventListener("resize", () => { if (all.length) draw(); });
 document.addEventListener("visibilitychange", tick);
 refresh(); setInterval(tick, 5e3); setInterval(refresh, 5 * 60e3);
 </script></body></html>

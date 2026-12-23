@@ -14,6 +14,12 @@ Practice started 2026-12-23 20:00 UTC (ETH, SOL and the daily dip strategy: 2026
 strategy's rules, since that turns new results into hindsight. Add new strategies
 with their own `start`.
 
+A check at every 00:00 UTC keeps only the bots that hold up. Bots that failed the past test
+never start practice. The rest are removed for good once they are down more than 15%, or once
+their practice test is finished (56 days, 5 completed trades) and they are not ahead of both
+$100 and holding the coin. The page works this out from prices, so no scheduled job is needed.
+Removed bots stay listed, and the totals include the result of any bot removed during practice.
+
     node study.mjs           # same scoreboard as text
     node --test app.test.mjs # app tests
 
