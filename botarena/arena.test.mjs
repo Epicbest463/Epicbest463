@@ -67,3 +67,6 @@ test("The 1,000 Test: weekly five come from full weeks, Grand Strategy never pee
   assert.equal(e.weekly({ days: 6, res }, rows).length, 1); const w = e.weekly({ days: 15, res }, rows); assert.deepEqual(w.map(x => x.week), [2, 1, 0]); assert.equal(w[0].picks[0].id, e.HUNDRED[99].id); assert.equal(w[2].picks[0].id, e.HUNDRED[0].id);
   for (const g of e.GRAND) { const s = g.sig(m.SOL, m), cut = 1203, a = e.align(Object.fromEntries(e.COINS.map(c => [c, raw[c].slice(0, cut)]))); assert.deepEqual([...g.sig(a.SOL, a)], [...s.slice(0, cut)]); assert.ok(s.every(v => v === 0 || v === 1)); }
 });
+test("biggest win and loss point at the right test", () => {
+  const x = e.extremes([3, -60, 12, -50, 0], [["A", 1], ["B", 2], ["C", 3], ["D", 4], ["E", 5]]); assert.deepEqual(x, { top: [12, "C", 3], low: [-60, "B", 2], half: 2 });
+});

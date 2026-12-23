@@ -17,7 +17,7 @@ if (isMainThread) {
   if (pool.length < 1000) throw new Error("Only " + pool.length + " tests available");
   const tests = pool.slice(0, 1000), coins = [...new Set(tests.map(x => x[0]))], n = Math.min(4, availableParallelism()), base = Object.fromEntries(e.COINS.map(c => [c, raw[c]]));
   const parts = await Promise.all(Array.from({ length: n }, (_, w) => new Promise((ok, no) => { const mine = coins.filter((_, i) => i % n === w); new Worker(new URL(import.meta.url), { workerData: { t, base, raw: Object.fromEntries(mine.map(c => [c, raw[c]])), tests: tests.filter(x => mine.includes(x[0])) } }).on("message", ok).on("error", no); })));
-  const sum = id => { const r = parts.flatMap(p => p[id]); return { won: r.filter(x => x > 1e-9).length, sat: r.filter(x => Math.abs(x) < 1e-9).length, avg: +(r.reduce((a, b) => a + b, 0) / r.length).toFixed(3), n: r.length }; };
+  const sum = id => { const q = parts.flatMap(p => p[id]), r = q.map(x => x[0]), x = e.extremes(r, q.map(([, c, a]) => [c, t[a]])), cut = ([v, c, a]) => [+v.toFixed(2), c, a]; return { top: cut(x.top), low: cut(x.low), half: x.half, won: r.filter(x => x > 1e-9).length, sat: r.filter(x => Math.abs(x) < 1e-9).length, avg: +(r.reduce((a, b) => a + b, 0) / r.length).toFixed(3), n: r.length }; };
   const res = Object.fromEntries(list.map(b => [b.id, sum(b.id)])), rand = Array.from({ length: RANDOM }, (_, k) => sum("random" + k));
   const out = { from: t[WARM], to: t[WARM + MONTHS * MONTH - 1], available: pool.length, coins: coins.length, res, luck: Math.max(...rand.map(r => r.won)), luckAvg: Math.max(...rand.map(r => r.avg)) };
   if (Object.values(res).some(r => r.n !== 1000)) throw new Error("A strategy missed some tests");
@@ -32,8 +32,8 @@ if (isMainThread) {
   const big = Object.fromEntries(e.COINS.map(c => [c, on(base[c])]));
   for (const coin in raw) {
     const b = big[coin] || on(raw[coin]), market = { ...big, [coin]: b }, memo = {}, get = id => memo[id] ||= [...e.HUNDRED, ...e.BOTS, ...e.GRAND].find(x => x.id === id).sig(b, market, coin, get), mine = tests.filter(x => x[0] === coin), j = e.COINS100.indexOf(coin);
-    for (const s of list) for (const [, a] of mine) add(s.id, e.account(b, get(s.id), coin, a, a + MONTH, FEE, s.id === "dca", STAKE).net - STAKE);
-    for (let k = 0; k < RANDOM; k++) { const len = 6 + Math.floor(noise(k + 9e5) * 150), sig = Float64Array.from({ length: t.length }, (_, i) => noise(Math.floor(i / len) * 977 + k * 13007 + j * 101 + 7e6) < .5 ? 0 : 1); for (const [, a] of mine) add("random" + k, e.account(b, sig, coin, a, a + MONTH, FEE, false, STAKE).net - STAKE); }
+    for (const s of list) for (const [, a] of mine) add(s.id, [e.account(b, get(s.id), coin, a, a + MONTH, FEE, s.id === "dca", STAKE).net - STAKE, coin, a]);
+    for (let k = 0; k < RANDOM; k++) { const len = 6 + Math.floor(noise(k + 9e5) * 150), sig = Float64Array.from({ length: t.length }, (_, i) => noise(Math.floor(i / len) * 977 + k * 13007 + j * 101 + 7e6) < .5 ? 0 : 1); for (const [, a] of mine) add("random" + k, [e.account(b, sig, coin, a, a + MONTH, FEE, false, STAKE).net - STAKE, coin, a]); }
   }
   parentPort.postMessage(out);
 }
