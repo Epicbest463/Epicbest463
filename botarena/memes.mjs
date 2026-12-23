@@ -1,0 +1,80 @@
+// The meme coin race. node memes.mjs = finish every batch that is 12 hours old, then pick a new batch.
+// node memes.mjs past = test every graduated coin it can find from 13 to 60 hours ago. Results are kept in memes.json.
+// The free price service allows about 30 requests a minute, so this waits between requests.
+import { readFileSync, writeFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import e from "./engine.mjs";
+const run = promisify(execFile), file = new URL("memes.json", import.meta.url), wait = ms => new Promise(r => setTimeout(r, ms));
+const db = (() => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return { batches: [], past: null }; } })(), save = () => writeFileSync(file, JSON.stringify(db));
+let next = 0;
+async function get(path) {
+  for (let i = 0; i < 6; i++) {
+    await wait(Math.max(0, next - Date.now())); next = Date.now() + 2300;
+    const { stdout } = await run("curl", ["-sS", "-m", "20", "-w", "\n%{http_code}", "https://api.geckoterminal.com/api/v2/networks/solana/" + path], { maxBuffer: 1 << 26 }).catch(() => ({ stdout: "\n0" }));
+    const k = stdout.lastIndexOf("\n"), code = +stdout.slice(k + 1);
+    if (code === 200) return JSON.parse(stdout.slice(0, k)).data;
+    if (code === 404) return null;
+    next = Date.now() + 13e3;
+  }
+  throw new Error("The price service kept refusing: " + path);
+}
+const chunk = (a, n) => a.length ? [a.slice(0, n), ...chunk(a.slice(n), n)] : [], id = (p, k) => p.relationships[k].data.id.replace(/^solana_/, "");
+const candles = async (pool, end, limit = 160) => ((await get(`pools/${pool}/ohlcv/minute?aggregate=5&before_timestamp=${Math.floor(end / 1000)}&limit=${limit}&currency=usd&token=base`))?.attributes.ohlcv_list || []).map(r => [r[0] * 1000, ...r.slice(1)]).reverse();
+const launches = async list => { const out = {}; for (const c of chunk([...new Set(list)], 30)) for (const t of await get(`tokens/multi/${c}`) || []) out[t.attributes.address] = t.attributes.launchpad_details || {}; return out; };
+const RUDE = /n[i1]gg|f[a4]g|retard|rape|porn|cock|dick|puss|cum\b|sex|hitler|nazi|jew|kike|tits|slut|whore|fuck|shit|cunt/i;
+const shape = p => { const a = p.attributes, n = a.name.split(" / ")[0].slice(0, 16), h = a.transactions.h1; return { n: RUDE.test(n) ? "(rude name)" : n, token: id(p, "base_token"), pair: a.address, dex: id(p, "dex"), price: +a.base_token_price_usd, pool: Math.round(+a.reserve_in_usd || 0), size: Math.round(+a.fdv_usd || 0), born: Date.parse(a.pool_created_at), day: +a.price_change_percentage.h24 || 0, trades: a.transactions.h24.buys + a.transactions.h24.sells, hour: h.buys + h.sells }; };
+const pages = async (path, n) => { const out = []; for (let i = 1; i <= n; i++) out.push(...(await get(`${path}${path.includes("?") ? "&" : "?"}page=${i}`) || [])); return out.map(shape); };
+
+async function finish(b) {
+  const end = b.at + e.MEME_HOURS * 3600e3, open = b.coins.filter(c => !c.res), now = {};
+  if (!open.length) return;
+  for (const c of chunk(open.map(c => c.pair), 30)) for (const p of await get(`pools/multi/${c}`) || []) now[p.attributes.address] = +p.attributes.reserve_in_usd || 0;
+  const up = await launches(open.filter(c => c.dex === "pump-fun").map(c => c.token));
+  for (const c of open) {
+    const l = up[c.token], left = l?.completed && Date.parse(l.completed_at) < end ? Date.parse(l.completed_at) : 0;
+    let k = (await candles(c.pair, end)).filter(x => x[0] >= b.at - 3e5);
+    if (left) k = k.filter(x => x[0] < left).concat((await candles(l.migrated_destination_pool_address, end)).filter(x => x[0] >= left));
+    // A launch-site coin can always be sold back to the site, so only normal pools can be emptied.
+    const rugged = c.dex !== "pump-fun" && now[c.pair] !== undefined && now[c.pair] < 500;
+    c.res = Object.fromEntries(e.MEME_WAYS.map(w => [w.id, e.memeTrade(c, k, b.at, w, rugged)])); c.rug = rugged || undefined; c.left = !!left || undefined; c.top = +(Math.max(c.price, ...k.filter(x => x[0] >= b.at).map(x => x[2])) / c.price).toFixed(2);
+    save();
+  }
+}
+async function pick() {
+  const at = Math.ceil(Date.now() / 3e5) * 3e5, major = new Set([...e.COINS100, "USDC", "USDT", "USDG", "JUP", "JLP", "CBBTC", "WBTC", "JITOSOL", "MSOL", "PYTH", "RAY", "ORCA"]), seen = new Set(), coins = [];
+  const fresh = await pages("new_pools", 3), curve = await pages("dexes/pump-fun/pools?sort=h24_tx_count_desc", 2), swap = await pages("dexes/pumpswap/pools?sort=h24_tx_count_desc", 3), hot = await pages("trending_pools?duration=24h", 4);
+  const info = await launches([...curve, ...swap.filter(p => at - p.born < 864e5)].map(p => p.token)), age = p => at - p.born, D = 864e5;
+  // Same rules every time, taken in the order the site lists them. 8 of each type.
+  const live = p => p.price > 0 && p.pool >= 1000 && !major.has(p.n.toUpperCase().replace(/^\$/, "")), rules = {
+    new: fresh.filter(p => p.dex === "pump-fun" && age(p) < 36e5),
+    almost: curve.filter(p => { const l = info[p.token]; return l && !l.completed && l.graduation_percentage >= 40 && p.hour > 0; }),
+    grad: swap.filter(p => info[p.token]?.completed && at - Date.parse(info[p.token].completed_at) < D && p.pool >= 3000),
+    trend: hot.filter(p => age(p) >= D && age(p) < 30 * D && p.pool >= 5000),
+    old: hot.filter(p => age(p) >= 30 * D && p.pool >= 5000),
+  };
+  for (const t of e.MEME_TYPES) { let n = 0; for (const p of rules[t.id].filter(live)) if (n < 8 && !seen.has(p.token)) { seen.add(p.token); n++; coins.push({ type: t.id, ...p }); } }
+  const young = swap.filter(p => age(p) < D);
+  db.batches.push({ at, coins, empty: [young.filter(p => p.pool < 500).length, young.length] }); save();
+}
+// Coins that graduated 13 to 60 hours ago, found on the launch site's own list, so dead ones are included.
+async function past() {
+  const now = Date.now(), all = []; for (const s of ["h24_volume_usd_desc", "h24_tx_count_desc"]) all.push(...await pages("dexes/pump-fun/pools?sort=" + s, 10));
+  const info = await launches(all.map(p => p.token)), names = Object.fromEntries(all.map(p => [p.token, p])), done = Object.entries(info).filter(([, l]) => l.completed && l.migrated_destination_pool_address && now - Date.parse(l.completed_at) > 13 * 36e5 && now - Date.parse(l.completed_at) < 60 * 36e5).slice(0, 60);
+  db.past = { at: now, coins: [] }; console.log("graduates found:", done.length);
+  for (const [token, l] of done) {
+    const at = Math.ceil(Date.parse(l.completed_at) / 3e5) * 3e5, k = (await candles(l.migrated_destination_pool_address, at + 12 * 36e5)).filter(x => x[0] >= at);
+    if (!k.length) continue;
+    // A pool starts with about $10,000 when a coin graduates.
+    const c = { n: names[token].n, token, price: k[0][1], pool: 10000, at }; c.res = Object.fromEntries(e.MEME_WAYS.map(w => [w.id, e.memeTrade(c, k, at, w, false)])); c.top = +(Math.max(...k.map(x => x[2])) / c.price).toFixed(2); db.past.coins.push(c); save();
+  }
+}
+if (process.argv[2] === "past") await past();
+else {
+  for (const b of db.batches) if (Date.now() > b.at + (e.MEME_HOURS + .2) * 3600e3) await finish(b);
+  if (!db.batches.length || Date.now() - db.batches.at(-1).at > 6 * 3600e3) await pick();
+}
+const say = (name, coins) => { for (const w of e.MEME_WAYS) { const s = e.memeStats(coins, w.id); if (s.n) console.log(`${name}, ${w.name}: ${s.avg.toFixed(2)} per $100, ${s.won}/${s.n} won, ${s.half} lost half or more, best ${s.best}, worst ${s.worst}`); } };
+if (db.past) say("Past graduates", db.past.coins);
+const all = db.batches.flatMap(b => b.coins); for (const t of e.MEME_TYPES) say(t.name, all.filter(c => c.type === t.id)); say("All meme coins", all);
+const b = db.batches.at(-1); if (b) console.log("Newest batch:", new Date(b.at).toISOString(), e.MEME_TYPES.map(t => `${t.name} ${b.coins.filter(c => c.type === t.id).length}`).join(", "), "| busiest day-old pools that are empty:", b.empty.join(" of "));

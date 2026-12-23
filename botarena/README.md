@@ -60,3 +60,12 @@ live earners next to those results. First run: nothing made money. Best were Bul
 
 `grand.js` holds the Grand Strategy, one entry per version. Version 1 was written once, not
 tuned, and failed (-$1.59 per test). Never edit a version: add a new one with a future `since`.
+
+## Meme coins
+
+`node memes.mjs` finishes batches that are 12 hours old and picks a new one: up to 8 Solana coins of each
+type (brand new, almost graduated, graduated, trending, survivors), by fixed rules in `memes.js`. A fake $100
+goes in each, with FOMO-style fees and the price drop from selling into a small pool. An emptied pool counts
+as losing the $100. `node memes.mjs past` tests coins that graduated 13 to 60 hours ago, dead ones included.
+Results live in `memes.json`: commit it, because past batches can't be rebuilt. The free price service is slow
+(about 30 requests a minute), so a run takes a few minutes. Prices: GeckoTerminal and DexScreener.

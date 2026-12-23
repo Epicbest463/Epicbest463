@@ -70,3 +70,14 @@ test("The 1,000 Test: weekly five come from full weeks, Grand Strategy never pee
 test("biggest win and loss point at the right test", () => {
   const x = e.extremes([3, -60, 12, -50, 0], [["A", 1], ["B", 2], ["C", 3], ["D", 4], ["E", 5]]); assert.deepEqual(x, { top: [12, "C", 3], low: [-60, "B", 2], half: 2 });
 });
+test("meme trades: fees, stops, dead pools and timing", () => {
+  const T = 1e12, M = 3e5, W = Object.fromEntries(e.MEME_WAYS.map(w => [w.id, w])), c = { price: 1, pool: 1e9 }, k = (i, o, h, l, x, v = 1e4) => [T + i * M, o, h, l, x, v];
+  assert.ok(Math.abs(e.memeTrade(c, [], T, W.h12) + 1.9) < .02);                                   // no trades: only the two fees
+  assert.ok(e.memeTrade({ price: 1, pool: 2000 }, [], T, W.h12) < -15);                            // a tiny pool costs a lot
+  assert.ok(Math.abs(e.memeTrade(c, [k(1, 1, 3, 1, 3)], T, W.double) - 97) < 1);                   // doubles: sold at 2x, not 3x
+  assert.ok(e.memeTrade(c, [k(1, 1, 3, .4, .4)], T, W.double) < -60);                              // both in one candle: the stop counts
+  assert.ok(e.memeTrade(c, [k(1, 1, 3, 1, 1, 10)], T, W.double) < 0);                              // nobody there to buy at the top
+  assert.equal(e.memeTrade(c, [k(1, 1, 5, 1, 5)], T, W.h12, true), -100);                          // price looks great, pool is empty
+  assert.ok(Math.abs(e.memeTrade(c, [k(-1, 9, 9, 9, 9), k(1, 1, 1, 1, 1), k(12, 7, 7, 7, 7)], T, W.h1) + 1.9) < .02); // ignores before and after
+  assert.equal(e.memeSell(100, 0), 0);
+});
