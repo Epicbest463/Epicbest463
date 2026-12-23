@@ -29,39 +29,54 @@ ol{padding-left:22px;margin:0}li{margin:8px 0}:focus-visible{outline:2px solid v
 details{margin-top:14px}summary{cursor:pointer;color:var(--s1);padding:6px 0}
 .empty{padding:28px 0;color:var(--dim)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;margin-top:10px}
-.card{font:inherit;color:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;cursor:pointer;display:block;width:100%}.card:hover{border-color:var(--s1)}
-.card span,.card b{display:block}.card .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.card .row b{font-size:1.25rem;font-weight:600}.card small{display:block;font-size:.82rem;font-variant-numeric:tabular-nums}
-.card svg,.card .none{display:block;width:100%;height:56px;margin:6px 0;touch-action:pan-y}.card .none{padding-top:16px;font-size:.85rem}
+.tabs{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-weight:550;color:var(--dim);background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;margin-bottom:-1px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}.tabs [aria-selected=true]{color:var(--ink);border-bottom-color:var(--s1)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px;margin:10px 0}
+.card{font:inherit;color:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%}.card:hover{border-color:var(--s1)}
+.card span,.card b{display:block}.card .row{display:flex;justify-content:space-between;gap:10px;align-items:center}.card .name{font-weight:600}.card>b{font-size:2rem;font-weight:650;line-height:1.3}
+.card small{display:block;font-size:.88rem;font-variant-numeric:tabular-nums}
+.card svg,.card .none{display:block;width:100%;height:130px;margin:10px 0 6px;touch-action:pan-y}.card .none{display:grid;place-items:center;font-size:.9rem;border:1px dashed var(--line);border-radius:8px}
+.card .pill{font-size:.82rem;font-weight:550;border:1px solid var(--line);border-radius:99px;padding:2px 10px;background:var(--card);white-space:nowrap}
+.pill::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);margin-right:6px}.pill.hold::before{background:var(--s1)}.pill.pass::before{background:var(--dot)}
+.goal{margin-top:10px}.bar{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;min-width:0;border-radius:3px;background:var(--s1)}.bar.full i{background:var(--dot)}
 @media(max-width:760px){.two{grid-template-columns:1fr}.wide{display:none}.hero{font-size:2.6rem}table{font-size:.86rem}th,td{padding-right:8px}}
 </style></head><body><main>
 <header><h1>Paper bot monitor</h1><span id="status" role="status">Loading prices…</span></header>
 <p class="dim">Fake money, real prices. Nothing here can place a real order.</p>
 <div id="app" hidden>
+<div class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tab-overview" data-tab="overview" aria-controls="page-overview">Overview</button><button role="tab" id="tab-bots" data-tab="bots" aria-controls="page-bots">Bots</button><button role="tab" id="tab-history" data-tab="history" aria-controls="page-history">History</button></div>
+<div id="page-overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
+<section><h2>Bots worth keeping</h2><p class="dim">Each bot has its own fake $100. A check at midnight UTC every day removes the ones that stop working. Choose one to see its details.</p>
+<label>Charts <select id="cardperiod"><option value="live">Practice, new prices</option><option value="past">Past test</option></select></label>
+<p id="nokeep" class="empty" hidden>No bot is good enough to keep right now.</p><div id="cards" class="cards"></div>
+<p class="dim">The dashed line is $100. Each chart has its own scale.</p></section>
 <section><h2 id="heroname"></h2><div class="hero" id="total"></div><p id="totalsub"></p>
 <div class="tiles" id="tiles"></div></section>
-<section><h2>Total value over time</h2><div id="totalchart"></div></section>
-<section><h2>Bots worth keeping</h2><p class="dim">Each card is one bot with its own fake $100. A check at midnight UTC every day removes the ones that stop working. Choose one to see its details. The dashed line is $100, and each chart has its own scale.</p>
-<label>Charts <select id="cardperiod"><option value="live">Practice, new prices</option><option value="past">Past test</option></select></label>
-<p id="nokeep" class="empty" hidden>No bot is good enough to keep right now.</p><div id="cards" class="cards"></div></section>
+<section id="totalbox"><h2>Total value over time</h2><div id="totalchart"></div></section>
 <section><h2>Live prices</h2><div class="tiles" id="prices"></div></section>
-<section><h2>Every move</h2>
-<label>Coin <select id="fcoin"></select></label><label>Strategy <select id="fstrategy"></select></label>
-<div id="feed" class="tall" tabindex="0" aria-label="Order list"></div></section>
-<section><h2>Which strategy is doing best</h2><div id="bystrategy" class="scroll"></div></section>
-<section><h2>Compare the kept bots</h2><p class="dim">Each bot is one strategy on one coin with its own fake $100. Choose one to see its details.</p><div id="board" class="scroll"></div>
-<details><summary id="goneCount"></summary><p class="dim">Kept on record so the results above don't look better than they are.</p><div id="gone" class="scroll"></div></details></section>
+</div>
+<div id="page-bots" role="tabpanel" aria-labelledby="tab-bots" hidden>
 <section id="bot"><h2>One bot up close</h2>
 <label>Coin <select id="coin"></select></label><label>Strategy <select id="strategy"></select></label><label>Chart <select id="period"><option value="live">Practice, new prices</option><option value="past">Past test</option></select></label>
 <div class="tiles" id="botnow"></div><p id="how"></p><div id="botchart"></div>
 <div class="two"><div><h2 style="margin-top:20px">What to do</h2><ol id="guide"></ol></div><div><h2 style="margin-top:20px">FOMO check</h2><div id="fomo"></div></div></div>
 <h2 style="margin-top:20px">Its orders</h2><div id="orders" class="tall" tabindex="0" aria-label="This bot's orders"></div></section>
+<section><h2>Compare the kept bots</h2><p class="dim">Each bot is one strategy on one coin with its own fake $100. Choose one to see its details.</p><div id="board" class="scroll"></div>
+<details><summary id="goneCount"></summary><p class="dim">Kept on record so the results above don't look better than they are.</p><div id="gone" class="scroll"></div></details></section>
 <section><h2>How a bot earns a pass</h2>
 <p><b>Past test:</b> after costs, it made money overall and in at least 60% of separate 90-day periods.</p>
 <p><b>Practice test:</b> at least 8 weeks and 5 completed trades on new prices, ending up ahead of both $100 and simply buying and holding the coin.</p>
 <p><b>Daily check:</b> at midnight UTC, a bot is removed for good if it is down more than 15% in practice, or if it has finished its practice test and is not passing. Bots that failed the past test never start.</p>
 <p>With this many bots running, one can pass by luck. A pass means "worth studying", not "will make money".</p>
 <p class="dim">Each order pays a 0.4% fee and 0.2% slippage. Bots decide when a 4-hour candle closes. Orders are worked out from Binance's public prices, so nothing is missed while this page is closed.</p></section>
+</div>
+<div id="page-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+<section><h2>Every move</h2>
+<div id="feedfilters"><label>Coin <select id="fcoin"></select></label><label>Strategy <select id="fstrategy"></select></label></div>
+<div id="feed" class="tall" tabindex="0" aria-label="Order list"></div></section>
+<section id="strategybox"><h2>Which strategy is doing best</h2><div id="bystrategy" class="scroll"></div></section>
+</div>
 </div></main>
 <script id="engine">
 const COINS = ["DOGE", "SHIB", "PEPE", "WIF", "BONK", "BTC", "ETH", "SOL"];
@@ -266,6 +281,7 @@ function draw() { // everything; runs when candles or prices change
   put("tiles", [["Last 24 hours", `<span class="${tone(total - ref)}">${signed(total - ref)}</span>`], ["Holding a coin now", `${bots.filter(b => b.live.units).length} of ${bots.length}`],
     ["Orders placed", entered.reduce((s, b) => s + b.live.orders.length, 0)], ["Winning trades", sells.length ? `${wins} of ${sells.length}` : "None finished"],
     ["Fees paid", usd(entered.reduce((s, b) => s + b.live.fees, 0))], ["Passed both tests", entered.filter(b => b.pastOK && b.liveOK).length]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(""));
+  $("totalbox").hidden = totals.length < 2; $("strategybox").hidden = !sells.length;
   $("totalchart").dataset.key = "total";
   chart($("totalchart"), totals.length ? [{ name: "The bots", color: "var(--s1)", points: thin(totals), base: start }, { name: "Just holding the coins", color: "var(--s2)", points: thin(holds) }] : [], day);
   put("prices", COINS.filter(c => data[c]).map(c => { const b = data[c]; const ch = b.at(-1)[2] / b.at(-7)[1] - 1; return `<div><b>${price(b.at(-1)[2])}</b><span>${c} <span class="${tone(ch)}">${pct(ch)}</span> in 24h</span></div>`; }).join(""));
@@ -279,6 +295,7 @@ function draw() { // everything; runs when candles or prices change
 function drawFeed() {
   const c = $("fcoin").value, k = $("fstrategy").value;
   const f = entered.filter(b => (!c || b.coin === c) && (!k || b.key === k)).flatMap(b => b.live.orders.map(o => ({ ...o, b }))).sort((a, b) => b.t - a.t);
+  $("feedfilters").hidden = !entered.some(b => b.live.orders.length);
   put("feed", f.length ? table(`<th>When</th><th>Move</th><th>Bot</th><th>Profit</th><th class="wide">Price</th><th class="wide">Why</th>`, f.slice(0, 300).map(o =>
     `<tr><td>${when(o.t)}</td><td>${o.side} ${o.b.coin}</td><td>${STRATEGIES[o.b.key].name}</td><td class="${o.profit === undefined ? "dim" : tone(o.profit)}">${o.profit === undefined ? "" : signed(o.profit)}</td><td class="wide">${price(o.p)}</td><td class="wide">${o.why || STRATEGIES[o.b.key][o.side.toLowerCase()]}</td></tr>`)) + (f.length > 300 ? `<p class="dim">Showing the latest 300 of ${f.length}.</p>` : "")
     : `<p class="empty">No moves yet. ${Date.now() < T0 ? `The first can happen ${when(T0)}.` : "The bots are waiting for a signal."}</p>`);
@@ -302,10 +319,13 @@ function drawCards() {
     const pts = cardPoints(x), v = pts.map(p => p[1]), lo = Math.min(...v, CASH), hi = Math.max(...v, CASH);
     const Y = n => (53 - (n - lo) / (hi - lo || 1) * 50).toFixed(1), stroke = `fill="none" vector-effect="non-scaling-stroke"`;
     const note = past ? `Past test: $100 became ${usd(x.past)}` : `Practice: ${x.live.orders.length} order${x.live.orders.length === 1 ? "" : "s"}, ${usd(x.live.fees)} fees`;
-    return `<button class="card" data-c="${x.coin}" data-k="${x.key}"><span>${STRATEGIES[x.key].name}, ${x.coin}</span><span class="row"><b data-bal="${x.coin}-${x.key}" class="${tone(x.live.value - CASH)}">${usd(x.live.value)}</b><small class="dim">${x.live.units ? "Holding" : "In cash"}</small></span>`
+    const began = Date.now() >= x.start, days = Math.min(56, Math.floor(x.days)), done = Math.min(5, x.done);
+    const [cls, state] = x.liveOK ? ["pass", "Passing"] : !began ? ["", "Not started"] : x.live.units ? ["hold", `Holding ${x.coin}`] : ["", "In cash"];
+    const goal = (label, n, of) => `<span class="goal"><small>${label}: ${n} of ${of}</small><span class="bar${n >= of ? " full" : ""}"><i style="width:${n / of * 100}%"></i></span></span>`;
+    return `<button class="card" data-c="${x.coin}" data-k="${x.key}"><span class="row"><span class="name">${STRATEGIES[x.key].name}, ${x.coin}</span><span class="pill ${cls}">${state}</span></span><b data-bal="${x.coin}-${x.key}" class="${tone(x.live.value - CASH)}">${usd(x.live.value)}</b><small class="dim">${began ? "Next decision" : "Starts"} ${when(nextDecision(x))}</small>`
       + (pts.length > 1 ? `<svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0,${Y(CASH)}H200" ${stroke} stroke="var(--dim)" stroke-dasharray="3 4"/><path d="M${v.map((n, i) => (i / (v.length - 1) * 200).toFixed(1) + "," + Y(n)).join("L")}" ${stroke} stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><path class="x" ${stroke} stroke="var(--dim)"/></svg>`
-        : `<span class="none dim">${Date.now() < x.start ? `Starts ${when(x.start)}` : "Chart needs two 4-hour candles"}</span>`)
-      + `<small class="note" data-note="${note}">${note}</small><small>${resultText(x)}</small></button>`;
+        : `<span class="none dim">${began ? "Chart needs two 4-hour candles" : "No practice results yet"}</span>`)
+      + `<small class="note" data-note="${note}">${note}</small>${goal("Practice days", days, 56)}${goal("Completed trades", done, 5)}</button>`;
   }).join(""));
 }
 function readCard(e) { // point at a small chart to read its value
@@ -316,12 +336,12 @@ function readCard(e) { // point at a small chart to read its value
   n.classList.add("on"); n.textContent = `${day(pts[i][0])}: ${usd(pts[i][1])}`;
   svg.querySelector(".x").setAttribute("d", `M${i / (pts.length - 1) * 200},0V56`);
 }
+function nextDecision(x) { const step = x.key === "dipslow" ? DAY : BAR; return Math.max(x.start, (Math.floor(data[x.coin].at(-1)[0] / step) + 1) * step); }
 function drawBot() {
-  const r = chosen(), s = STRATEGIES[r.key], bars = data[r.coin], began = Date.now() >= r.start, step = r.key === "dipslow" ? DAY : BAR;
+  const r = chosen(), s = STRATEGIES[r.key], bars = data[r.coin], began = Date.now() >= r.start;
   put("coin", Object.keys(results).map(c => `<option>${c}</option>`).join("")); put("strategy", Object.entries(STRATEGIES).map(([k, x]) => `<option value="${k}">${x.name}</option>`).join(""));
   $("coin").value = r.coin; $("strategy").value = r.key;
-  const next = Math.max(r.start, (Math.floor(bars.at(-1)[0] / step) + 1) * step);
-  put("botnow", [["Balance", `<span class="${tone(r.live.value - CASH)}">${usd(r.live.value)}</span>`], ["Now", r.removed ? "Removed" : !began ? "Not started" : r.live.units ? `Holding ${r.coin}` : "In cash"], [`${r.coin} price`, price(bars.at(-1)[2])], ["Next decision", when(next)], ["Fees paid", usd(r.live.fees)]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(""));
+  put("botnow", [["Balance", `<span class="${tone(r.live.value - CASH)}">${usd(r.live.value)}</span>`], ["Now", r.removed ? "Removed" : !began ? "Not started" : r.live.units ? `Holding ${r.coin}` : "In cash"], [`${r.coin} price`, price(bars.at(-1)[2])], ["Next decision", when(nextDecision(r))], ["Fees paid", usd(r.live.fees)]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join(""));
   put("how", s.how);
   const past = $("period").value === "past", a = past ? r.pastRun : r.live, b = past ? r.pastHoldRun : r.holdRun;
   $("botchart").dataset.key = `${r.coin}-${r.key}-${past}`;
@@ -374,7 +394,22 @@ $("fcoin").onchange = $("fstrategy").onchange = drawFeed; $("period").onchange =
 $("coin").onchange = $("strategy").onchange = () => choose($("coin").value, $("strategy").value);
 $("cardperiod").onchange = () => { $("cardperiod")._set = true; drawCards(); };
 $("cards").onpointermove = $("cards").onpointerleave = readCard;
-$("board").onclick = $("cards").onclick = $("gone").onclick = e => { const b = e.target.closest("button"); if (b) { choose(b.dataset.c, b.dataset.k); $("bot").scrollIntoView(); } };
+$("board").onclick = $("cards").onclick = $("gone").onclick = e => { const b = e.target.closest("button"); if (b) { showPage("bots"); choose(b.dataset.c, b.dataset.k); $("bot").scrollIntoView(); } };
+const pages = [...document.querySelectorAll("[data-tab]")];
+function showPage(name) {
+  if (!pages.some(t => t.dataset.tab === name)) name = "overview";
+  for (const t of pages) { const on = t.dataset.tab === name; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; $("page-" + t.dataset.tab).hidden = !on; }
+  if (location.hash.slice(1) !== name) history.pushState(null, "", "#" + name);
+  draw(); // charts size themselves to the page, so redraw once it is visible
+}
+for (const t of pages) t.onclick = () => showPage(t.dataset.tab);
+document.querySelector(".tabs").onkeydown = e => {
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return;
+  const t = pages[(pages.indexOf(document.activeElement) + d + pages.length) % pages.length]; t.focus(); showPage(t.dataset.tab);
+};
+addEventListener("popstate", () => showPage(location.hash.slice(1) || "overview"));
+if (!location.hash) history.replaceState(null, "", "#overview");
+showPage(location.hash.slice(1));
 addEventListener("resize", () => { if (all.length) draw(); });
 document.addEventListener("visibilitychange", tick);
 refresh(); setInterval(tick, 5e3); setInterval(refresh, 5 * 60e3);
