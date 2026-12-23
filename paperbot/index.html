@@ -28,6 +28,10 @@ ol{padding-left:22px;margin:0}li{margin:8px 0}:focus-visible{outline:2px solid v
 .tip{position:absolute;top:0;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:.85rem;white-space:nowrap}
 .empty{padding:28px 0;color:var(--dim)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;margin-top:10px}
+.card{font:inherit;color:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;cursor:pointer;display:block;width:100%}.card:hover{border-color:var(--s1)}
+.card span,.card b{display:block}.card .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.card .row b{font-size:1.25rem;font-weight:600}.card small{display:block;font-size:.82rem;font-variant-numeric:tabular-nums}
+.card svg,.card .none{display:block;width:100%;height:56px;margin:6px 0;touch-action:pan-y}.card .none{padding-top:16px;font-size:.85rem}
 @media(max-width:760px){.two{grid-template-columns:1fr}.wide{display:none}.hero{font-size:2.6rem}table{font-size:.86rem}th,td{padding-right:8px}}
 </style></head><body><main>
 <header><h1>Paper bot monitor</h1><span id="status" role="status">Loading prices…</span></header>
@@ -36,6 +40,9 @@ ol{padding-left:22px;margin:0}li{margin:8px 0}:focus-visible{outline:2px solid v
 <section><h2 id="heroname"></h2><div class="hero" id="total"></div><p id="totalsub"></p>
 <div class="tiles" id="tiles"></div></section>
 <section><h2>Total value over time</h2><div id="totalchart"></div></section>
+<section><h2>Every bot</h2><p class="dim">Each card is one bot with its own fake $100. Choose one to see its details. The dashed line is $100, and each chart has its own scale.</p>
+<label>Charts <select id="cardperiod"><option value="live">Practice, new prices</option><option value="past">Past test</option></select></label>
+<div id="cards" class="cards"></div></section>
 <section><h2>Live prices</h2><div class="tiles" id="prices"></div></section>
 <section><h2>Every move</h2>
 <label>Coin <select id="fcoin"></select></label><label>Strategy <select id="fstrategy"></select></label>
@@ -215,7 +222,7 @@ function sum(runs) {
   const longest = runs.reduce((a, b) => b.length > a.length ? b : a, []), maps = runs.map(s => new Map(s)), last = runs.map(() => CASH);
   return longest.map(([t]) => [t, maps.reduce((s, m, i) => s + (last[i] = m.get(t) ?? last[i]), 0)]);
 }
-const thin = s => { const k = Math.ceil(s.length / 700); return s.filter((_, i) => i % k === 0 || i === s.length - 1); };
+const thin = (s, max = 700) => { const k = Math.ceil(s.length / max); return s.filter((_, i) => i % k === 0 || i === s.length - 1); };
 
 function chosen() { return bots.find(x => pick && x.coin === pick.coin && x.key === pick.strategy) || bots[0]; }
 function choose(coin, strategy) {
@@ -243,7 +250,7 @@ function draw() { // everything; runs when candles or prices change
     const b = bots.filter(x => x.key === k), done = b.flatMap(x => x.live.orders.filter(o => o.side === "Sell")), avg = b.reduce((n, x) => n + x.live.value, 0) / b.length;
     return { avg, h: `<tr><td>${s.name}</td><td class="${tone(avg - CASH)}">${usd(avg)}</td><td>${b.filter(x => x.live.value > CASH + .005).length} of ${b.length}</td><td>${done.filter(o => o.profit > 0).length} of ${done.length}</td><td class="wide">${usd(b.reduce((n, x) => n + x.live.fees, 0))}</td><td class="wide">${done.length ? signed(done.reduce((n, o) => n + o.profit, 0) / done.length) : "None yet"}</td></tr>` };
   }).sort((a, b) => b.avg - a.avg).map(x => x.h)));
-  for (const b of bots) { const c = document.querySelector(`[data-bal="${b.coin}-${b.key}"]`); if (c) { c.textContent = usd(b.live.value); c.className = tone(b.live.value - CASH); } }
+  for (const b of bots) for (const c of document.querySelectorAll(`[data-bal="${b.coin}-${b.key}"]`)) { c.textContent = usd(b.live.value); c.className = tone(b.live.value - CASH); }
   drawBot();
 }
 function drawFeed() {
@@ -256,6 +263,30 @@ function drawFeed() {
 function drawBoard() {
   put("board", table(`<th>Bot</th><th>Balance</th><th>Now</th><th class="wide">Trades won</th><th class="wide">Worst drop</th><th class="wide">Past test: $100 became</th><th class="wide">90-day periods won</th><th>Result</th>`, bots.map(x =>
     `<tr><td><button data-c="${x.coin}" data-k="${x.key}">${STRATEGIES[x.key].name}, ${x.coin}</button></td><td data-bal="${x.coin}-${x.key}" class="${tone(x.live.value - CASH)}">${usd(x.live.value)}</td><td>${x.live.units ? "Holding" : "Cash"}</td><td class="wide">${x.live.orders.filter(o => o.profit > 0).length} of ${x.done}</td><td class="wide">${(x.live.drop * 100).toFixed(1)}%</td><td class="wide ${tone(x.past - CASH)}">${usd(x.past)}</td><td class="wide">${x.wins} of ${x.windows}</td><td>${resultText(x)}</td></tr>`)));
+}
+// ---- one card per bot, with a small chart ----
+const cardPoints = x => thin($("cardperiod").value === "past" ? x.pastRun.series : x.live.series, 150);
+function drawCards() {
+  // Until practice has something to draw, start on the past test.
+  if (!$("cardperiod")._set) $("cardperiod").value = bots.some(x => x.live.series.length > 1) ? "live" : "past";
+  const past = $("cardperiod").value === "past";
+  put("cards", bots.map(x => {
+    const pts = cardPoints(x), v = pts.map(p => p[1]), lo = Math.min(...v, CASH), hi = Math.max(...v, CASH);
+    const Y = n => (53 - (n - lo) / (hi - lo || 1) * 50).toFixed(1), stroke = `fill="none" vector-effect="non-scaling-stroke"`;
+    const note = past ? `Past test: $100 became ${usd(x.past)}` : `Practice: ${x.live.orders.length} order${x.live.orders.length === 1 ? "" : "s"}, ${usd(x.live.fees)} fees`;
+    return `<button class="card" data-c="${x.coin}" data-k="${x.key}"><span>${STRATEGIES[x.key].name}, ${x.coin}</span><span class="row"><b data-bal="${x.coin}-${x.key}" class="${tone(x.live.value - CASH)}">${usd(x.live.value)}</b><small class="dim">${x.live.units ? "Holding" : "In cash"}</small></span>`
+      + (pts.length > 1 ? `<svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><path d="M0,${Y(CASH)}H200" ${stroke} stroke="var(--dim)" stroke-dasharray="3 4"/><path d="M${v.map((n, i) => (i / (v.length - 1) * 200).toFixed(1) + "," + Y(n)).join("L")}" ${stroke} stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><path class="x" ${stroke} stroke="var(--dim)"/></svg>`
+        : `<span class="none dim">${Date.now() < x.start ? `Starts ${when(x.start)}` : "Chart needs two 4-hour candles"}</span>`)
+      + `<small class="note" data-note="${note}">${note}</small><small>${resultText(x)}</small></button>`;
+  }).join(""));
+}
+function readCard(e) { // point at a small chart to read its value
+  for (const n of $("cards").querySelectorAll(".note.on")) { n.classList.remove("on"); n.textContent = n.dataset.note; n.parentNode.querySelector(".x")?.removeAttribute("d"); }
+  const svg = e.type === "pointermove" && e.target.closest("svg"); if (!svg) return;
+  const card = svg.closest(".card"), pts = cardPoints(bots.find(x => x.coin === card.dataset.c && x.key === card.dataset.k)), b = svg.getBoundingClientRect();
+  const i = Math.max(0, Math.min(pts.length - 1, Math.round((e.clientX - b.left) / b.width * (pts.length - 1)))), n = card.querySelector(".note");
+  n.classList.add("on"); n.textContent = `${day(pts[i][0])}: ${usd(pts[i][1])}`;
+  svg.querySelector(".x").setAttribute("d", `M${i / (pts.length - 1) * 200},0V56`);
 }
 function drawBot() {
   const r = chosen(), s = STRATEGIES[r.key], bars = data[r.coin], began = Date.now() >= r.start, step = r.key === "dipslow" ? DAY : BAR;
@@ -295,7 +326,7 @@ async function refresh() { // candles: decides orders
   bots = COINS.flatMap(c => results[c] || []).sort((a, b) => rank(b) - rank(a));
   failed.length ? setStatus(false, `Could not load ${failed.join(", ")}. Trying again.`) : setStatus(true, `Live, updated ${clock()}`);
   if (!bots.length) return;
-  drawBoard(); drawFeed(); draw();
+  drawCards(); drawBoard(); drawFeed(); draw();
 }
 async function tick() { // latest prices: moves balances only
   if (busy || document.hidden) return;
@@ -312,7 +343,9 @@ $("fcoin").innerHTML = `<option value="">All</option>` + COINS.map(c => `<option
 $("fstrategy").innerHTML = `<option value="">All</option>` + Object.entries(STRATEGIES).map(([k, x]) => `<option value="${k}">${x.name}</option>`).join("");
 $("fcoin").onchange = $("fstrategy").onchange = drawFeed; $("period").onchange = drawBot;
 $("coin").onchange = $("strategy").onchange = () => choose($("coin").value, $("strategy").value);
-$("board").onclick = e => { const b = e.target.closest("button"); if (b) { choose(b.dataset.c, b.dataset.k); $("bot").scrollIntoView(); } };
+$("cardperiod").onchange = () => { $("cardperiod")._set = true; drawCards(); };
+$("cards").onpointermove = $("cards").onpointerleave = readCard;
+$("board").onclick = $("cards").onclick = e => { const b = e.target.closest("button"); if (b) { choose(b.dataset.c, b.dataset.k); $("bot").scrollIntoView(); } };
 addEventListener("resize", () => { if (bots.length) draw(); });
 document.addEventListener("visibilitychange", tick);
 refresh(); setInterval(tick, 5e3); setInterval(refresh, 5 * 60e3);
