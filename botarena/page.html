@@ -34,6 +34,8 @@ svg text{font:700 13px Manrope,system-ui,sans-serif;fill:var(--dim)}
 .open{all:unset;cursor:pointer;font-weight:800;font-size:17px;line-height:1.2}.open::after{content:"";position:absolute;inset:0;border-radius:16px}.open:focus-visible::after{outline:3px solid var(--hot)}
 .star{position:absolute;right:4px;top:6px;z-index:1;border:0;background:none;padding:0;width:44px;color:var(--dim)}.star[aria-pressed=true]{color:var(--ink)}.star[aria-pressed=true] svg{fill:var(--slab)}
 .pick{gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.pick button{display:flex;gap:11px;align-items:center;text-align:left;padding:9px;background:var(--panel);border-color:transparent;line-height:1.25}.pick button:hover{border-color:var(--ink)}.pick small{display:block;font-size:13px;color:var(--dim)}.steps{list-style:none;padding:0;margin:16px 0;counter-reset:s}.steps>li{counter-increment:s;position:relative;padding:0 0 18px 46px;margin:0}.steps>li::before{content:counter(s);position:absolute;left:0;top:-3px;width:32px;height:32px;border-radius:50%;background:var(--slab);color:var(--on);font-weight:800;display:grid;place-items:center}.steps ul{padding-left:20px;margin:6px 0 0}.go{background:var(--ink);color:var(--bg)}.warn{background:var(--panel);border-radius:14px;padding:14px 16px;margin:0 0 20px}
+.row{border-top:1px solid var(--line)}.row summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:28px 38px minmax(0,1fr) 92px 84px 84px;gap:12px;align-items:center;padding:10px 0}.row summary::-webkit-details-marker{display:none}.row .tile{width:38px;height:38px;border-radius:10px}.row .nm b{display:block;line-height:1.25}.meter{position:relative;height:8px;border-radius:4px;background:var(--line);margin-top:6px}.meter i{display:block;height:100%;border-radius:4px;background:var(--hot)}.meter::after{content:"";position:absolute;left:80%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.row .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}.row .n small{display:block;font-weight:500;font-size:13px;color:var(--dim)}.row .more{padding:0 0 16px 90px;max-width:75ch}
+@media(max-width:600px){.row summary{grid-template-columns:20px 34px minmax(0,1fr) 46px 72px;gap:8px}.row .tile{width:34px;height:34px}.row summary .av{display:none}.row .more{padding-left:0}}
 .made{display:inline-flex;gap:5px;align-items:center;background:var(--f6);color:#101418;font-size:13px;font-weight:800;padding:1px 8px;border-radius:6px;white-space:nowrap;margin-top:3px}.made svg{width:14px;height:14px}.money{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.money b{font-size:25px;font-weight:800;line-height:1}
 .good{color:var(--good)}.bad{color:var(--bad)}
 .spark{width:100%;height:44px;display:block}
@@ -55,7 +57,7 @@ footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
 </style></head><body>
 <header class="band">
  <div class="top"><div class="logo"><svg class="i"><use href="#i-bot"/></svg>Bot arena</div>
- <nav aria-label="Pages"><a href="#arena">Arena</a><a href="#tracker">Tracker</a><a href="#coach">Coach</a><a href="#you">My account</a><a href="#how">How it works</a></nav>
+ <nav aria-label="Pages"><a href="#arena">Arena</a><a href="#hundred">The 100 Test</a><a href="#tracker">Tracker</a><a href="#coach">Coach</a><a href="#you">My account</a><a href="#how">How it works</a></nav>
  <div class="feed" id="feed" role="status"><i></i><span>Loading</span></div></div>
  <h1 id="title">60 bots, fake money, real prices</h1><div class="keys" id="keys"></div>
 </header>
@@ -70,6 +72,11 @@ footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
  <div class="chips" id="fams"></div>
  <div class="tools" style="padding-top:0"><label>Find a bot<input id="q" type="search" placeholder="Turtle, whale, dip"></label><label>Sort by<select id="sort"><option value="net">Most money</option><option value="dd">Smallest drop</option><option value="up">Most coins in profit</option><option value="status">Closest to passing</option></select></label></div>
  <div class="grid" id="cards"></div>
+</section>
+<section id="hundred" class="band" hidden>
+ <h2>Every strategy, ranked</h2><p class="note" style="margin-top:6px">Each strategy gets a fake $100 and the same 100 tests on real past prices. One test is one coin for 30 days. The goal is to make money in 80 of them. Press a strategy to see its rules.</p>
+ <div class="tools" style="padding-bottom:4px"><label>Sort by<select id="hsort"><option value="won">Most tests won</option><option value="avg">Most money per test</option><option value="live">Most money live</option></select></label><label>Show<select id="hshow"><option value="">All 100</option><option value="new">The 42 new ones</option><option value="claude">Made by Claude</option></select></label></div>
+ <p class="note" id="hnote" style="margin-bottom:12px"></p><div id="hlist"></div>
 </section>
 <section id="tracker" class="band" hidden>
  <div class="two" style="margin-bottom:44px"><div><h2>Most 1st places</h2><p class="note" id="winnote" style="margin-top:6px"></p><ul class="log" id="wins"></ul></div>
@@ -94,7 +101,7 @@ footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
  <div><h2>Your trades</h2><ul class="log" id="mlog"></ul><p class="note" style="margin:18px 0 12px">Saved only in this browser, on this device.</p><button id="mreset">Start over with $50</button></div></div></section>
 <section id="how" class="band" hidden style="padding-top:24px"><div class="two">
  <div><h2>How a bot passes</h2><ol><li>It makes money in the 18-month past test, after fees.</li><li>It makes money again in the most recent 6 months.</li><li>It beats simply holding the coins in both.</li><li>It beats the luckiest of 60 bots that trade at random. With 60 bots, one will always look good by chance.</li><li>It makes money, and beats holding, in at least 8 weeks and 10 trades of live practice. Nobody can fake this one: those prices have not happened yet.</li></ol><p class="note">Until all five are checked, a result is a clue and not a method. Even then, it can stop working.</p></div>
- <div><h2>What is being simulated</h2><ol><li>Every bot gets a separate fake $50 for each coin. Its score is the average of those accounts.</li><li>Bots decide when a 4-hour candle closes and trade at the next candle's opening price.</li><li>Each trade also loses a little to price movement: 0.05% to 0.3%, depending on the coin. New, tiny coins cost far more.</li><li>Bots only buy and sell. No borrowing, no betting on a fall.</li><li>These 8 coins survived and got big. Most meme coins go to zero, so results on new coins would be worse.</li><li>The live test is worked out from real prices since it began, so nothing is missed while your PC is off.</li></ol></div>
+ <div><h2>What is being simulated</h2><ol><li>Every bot gets a separate fake $50 for each coin. Its score is the average of those accounts.</li><li>Bots decide when a 4-hour candle closes and trade at the next candle's opening price.</li><li>Each trade also loses a little to price movement: 0.05% to 0.3%, depending on the coin. New, tiny coins cost far more.</li><li>Bots only buy and sell. No borrowing, no betting on a fall.</li><li>The 100 Test uses the 58 bots from the Arena plus 42 new ones, with $100 each. Many tests share the same month, and coins often move together, so 100 tests are not 100 separate proofs.</li><li>These 8 coins survived and got big. Most meme coins go to zero, so results on new coins would be worse.</li><li>The live test is worked out from real prices since it began, so nothing is missed while your PC is off.</li></ol></div>
 </div></section>
 </main>
 <footer class="band">Practice only. This site cannot place real orders, and nothing here is financial advice. Prices: Binance public data, in USDT. Icons: Lucide (ISC license).</footer>
@@ -118,7 +125,7 @@ const stamp = t => new Date(t).toLocaleString([], { month: "short", day: "numeri
 const FC = f => `var(--f${FAMILIES.indexOf(f)})`, tile = b => `<span class="tile" style="background:${FC(b.family)}">${ico(b.icon)}</span>`;
 const SETS = { all: COINS, major: COINS.slice(0, 3), meme: COINS.slice(3) }, LABEL = { past: "past test", recent: "recent test", live: "live practice" };
 const STATUS = { passed: ["badge-check", "Passed all 5"], trial: ["hourglass", "On trial"], failed: ["x", "Failed"], yard: ["ruler", "Yardstick"] };
-let save = { win: "recent", set: "all", fee: "fomo", sort: "net", lv: "1", fam: "", stars: [], coin: "SOL", amt: "50" };
+let save = { win: "recent", set: "all", fee: "fomo", sort: "net", hsort: "won", hshow: "", lv: "1", fam: "", stars: [], coin: "SOL", amt: "50" };
 try { Object.assign(save, JSON.parse(localStorage.botarena || "{}")); } catch {}
 const keep = () => { try { localStorage.botarena = JSON.stringify(save); } catch {} };
 let market = unpack(), get, W, memo, live = false, lastOk = 0;
@@ -256,6 +263,15 @@ async function token(e) {
     priceChart($("tchart"), b, Math.max(0, b.n - 180), b.n); $("tfacts").innerHTML = rows([["Chart says", x.d1 < -.15 ? "Crashing. Crash Catcher would look here, but it is only tested on big coins" : !x.up ? "Trend is down. Wait" : x.r > 70 ? "Overheated. Do not chase" : "Trend is up, with no tested signal. Wait"], ...x.rows]);
   } catch { if ($("tchart")) $("tchart").innerHTML = `<p class="note">The chart could not be loaded, so only the numbers above are checked. The free chart service limits requests: try again in a minute.</p>`; }
 }
+// ---------- The 100 Test ----------
+function test100() {
+  const { rows, hold, luck: lk, began } = memo["h" + save.fee] ||= hundred(market, get, save.fee), top = [...rows].sort((a, b) => b.won - a.won || b.avg - a.avg), hit = rows.filter(r => r.won >= GOAL), plus = rows.filter(r => r.avg > 0).length, s = save.hsort;
+  $("title").textContent = hit.length ? `${hit.length} of 100 strategies won 80 or more tests` : "No strategy has won 80 of its 100 tests yet";
+  $("keys").innerHTML = [[`${top[0].won} of 100`, `tests won by ${esc(top[0].b.name)}, the most`], [`${lk} of 100`, "won by the luckiest of 100 random bots"], [`${plus} of 100`, "strategies made money on average"], [began ? `Day ${Math.floor(daysIn()) + 1}` : "Not started", began ? "of live practice" : `live practice starts ${stamp(START)}`]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
+  $("hnote").textContent = `The small line on each bar is the goal of 80. Just Hold won ${hold.won} tests and ${hold.avg < 0 ? "lost" : "made"} ${usd(Math.abs(hold.avg))} per test on average. Live money is the average of 8 fake $100 accounts, one per coin.`;
+  const was = new Set([...document.querySelectorAll("#hlist details[open]")].map(x => x.dataset.h)), diff = x => (x < 0 ? "−" : "+") + usd(Math.abs(x)), by = { won: (a, b) => b.won - a.won || b.avg - a.avg, avg: (a, b) => b.avg - a.avg, live: (a, b) => b.live - a.live || b.won - a.won }[s];
+  $("hlist").innerHTML = rows.filter(r => !save.hshow || (save.hshow === "new" ? r.b.extra : r.b.family === "Made by Claude")).sort(by).map((r, i) => `<details class="row" data-h="${r.b.id}"${was.has(r.b.id) ? " open" : ""}><summary><span class="note">${i + 1}</span>${tile(r.b)}<span class="nm"><b>${esc(r.b.name)}</b>${maker(r.b)}<span class="meter" style="display:block"><i style="width:${r.won}%"></i></span></span><span class="n">${r.won}<small>of 100</small></span><span class="n av ${tone(r.avg)}">${diff(r.avg)}<small>per test</small></span><span class="n ${began ? tone(r.live - STAKE100) : ""}">${usd(r.live)}<small>live</small></span></summary><div class="more"><p>${esc(r.b.about)}</p><p class="note" style="margin-top:8px">Average test: ${diff(r.avg)}. Best: ${diff(r.best)}. Worst: ${diff(r.worst)}. It won ${r.old} of the 50 older tests and ${r.fresh} of the 50 newer ones, and never traded in ${r.sat}.</p>${r.won > lk && r.avg > 0 ? `<p style="margin-top:8px"><b>It beat the luckiest random bot and made money on average.</b> It still has to do it live.</p>` : ""}${r.b.extra ? "" : `<button data-learn="${r.b.id}" style="margin-top:10px">Teach me this method</button>`}</div></details>`).join("");
+}
 // ---------- lessons ----------
 const LEVEL = ["", "Easy", "Medium", "Hard"], lastDone = b => b.t.at(-1) + H4 <= Date.now() ? b.n - 1 : b.n - 2;
 function picks() {
@@ -322,11 +338,11 @@ function open(id, coin) {
   <div class="scroll"><table><thead><tr><th>Coin</th><th>Ended with</th><th>Trades won</th><th>Fees paid</th><th>Worst drop</th></tr></thead><tbody>${list.map(([c, a]) => `<tr><td><button data-dc="${c}" aria-pressed="${c === coin}">${c}</button></td><td class="${tone(a.net - STAKE)}">${usd(a.net)}</td><td>${a.wins} of ${a.done}</td><td>${usd(a.fees)}</td><td>${Math.round(a.dd * 100)}%</td></tr>`).join("")}</tbody></table></div>`;
   if (!$("dlg").open) $("dlg").showModal(); priceChart($("dchart"), market[coin], ...W[w], list.find(x => x[0] === coin)[1].marks);
 }
-const VIEWS = ["arena", "tracker", "coach", "you", "how"], view = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "arena";
+const VIEWS = ["arena", "hundred", "tracker", "coach", "you", "how"], view = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "arena";
 function draw() {
   const v = view(); for (const x of VIEWS) $(x).hidden = x !== v; document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  $("tools").hidden = v === "how" || v === "you"; $("win").parentNode.hidden = v !== "arena"; $("set").parentNode.hidden = v === "coach"; head();
-  if (v === "arena") { race(); fams(); cards(); } if (v === "tracker") tracker(); if (v === "coach") { picks(); radar(); coach(); cost(); } if (v === "you") mine();
+  $("tools").hidden = v === "how" || v === "you"; $("win").parentNode.hidden = v !== "arena"; $("set").parentNode.hidden = v === "coach" || v === "hundred"; head();
+  if (v === "arena") { race(); fams(); cards(); } if (v === "hundred") test100(); if (v === "tracker") tracker(); if (v === "coach") { picks(); radar(); coach(); cost(); } if (v === "you") mine();
 }
 function status() { const f = $("feed"); f.classList.toggle("live", live); f.lastChild.textContent = live ? "Live, updated " + new Date(lastOk).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Saved prices from " + stamp(DATA.at); }
 async function refresh() {
@@ -336,7 +352,7 @@ async function refresh() {
     market = extend(market, raw); compute(); live = true; lastOk = Date.now(); status(); if (!$("dlg").open) draw();
   } catch { live = false; status(); }
 }
-for (const k of ["win", "set", "fee", "sort"]) { $(k).value = save[k]; $(k).onchange = e => { save[k] = e.target.value; keep(); draw(); }; }
+for (const k of ["win", "set", "fee", "sort", "hsort", "hshow"]) { $(k).value = save[k]; $(k).onchange = e => { save[k] = e.target.value; keep(); draw(); }; }
 $("q").oninput = cards; $("amt").value = save.amt; $("amt").oninput = e => { save.amt = e.target.value; keep(); cost(); }; $("tokf").onsubmit = token;
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (e.target === $("dlg")) return $("dlg").close(); if (!t) return; const d = t.dataset;

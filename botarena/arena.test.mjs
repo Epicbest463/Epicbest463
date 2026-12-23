@@ -43,3 +43,13 @@ test("every bot has a lesson whose stops, targets and time limits match its code
     for (const [, k, v] of o.matchAll(/(stop|take|trail|max): ([\d.]+)/g)) assert.ok(text.includes(k === "max" ? `${v / 6} days` : k === "take" ? `${Math.round(v * 100)}% above what you paid` : k === "stop" ? `${Math.round(v * 100)}% below what you paid` : `${Math.round(v * 100)}% below its highest close`), `${b.id} ${k} ${v}`);
   }
 });
+test("The 100 Test: 100 unique strategies, clean signals, no peeking at the future", () => {
+  assert.equal(e.HUNDRED.length, 100); assert.equal(new Set(e.HUNDRED.map(b => b.id)).size, 100); assert.equal(new Set(e.HUNDRED.map(b => b.name)).size, 100);
+  const long = fake(2400), a = e.align(long), g = e.signals100(a, null), cut = 1603, s = e.align(Object.fromEntries(e.COINS.map(c => [c, long[c].slice(0, cut)]))), h = e.signals100(s, null);
+  for (const b of e.EXTRA) { let moved = 0; for (const c of e.COINS) { const x = g(b.id, c); x.forEach((v, i) => { assert.ok(v >= 0 && v <= 1, b.id); if (i && v !== x[i - 1]) moved++; }); assert.deepEqual([...h(b.id, c)], [...x.slice(0, cut)], b.id); } if (b.id !== "halfin") assert.ok(moved > 0, b.id + " never trades"); assert.ok(b.about && e.FAMILIES.includes(b.family)); }
+});
+test("the 100 tests are fixed, do not repeat, end before live practice, and use $100", () => {
+  assert.equal(e.TESTS.length, 100); assert.equal(new Set(e.TESTS.map(String)).size, 100); assert.ok(Math.max(...e.TESTS.map(t => t[1])) + 180 <= 600 + 24 * 180);
+  assert.equal(e.account(flat, Array(20).fill(0), "DOGE", 0, 20, "fomo", false, 100).net, 100);
+  const big = e.align(fake(4980)), hold = e.exam(big, c => new Float64Array(4980).fill(0), "fomo"); assert.deepEqual([hold.won, hold.sat, hold.avg], [0, 100, 0]);
+});

@@ -129,14 +129,14 @@ const FEES = {
 };
 const slip = coin => ({ BTC: .0005, ETH: .0005, SOL: .001 })[coin] || .003;
 // Trades $50 from candle a up to (not including) candle z.
-function account(b, sig, coin, a, z, fee, drip) {
+function account(b, sig, coin, a, z, fee, drip, stake = STAKE) {
   const F = FEES[fee], s = fee === "none" ? 0 : slip(coin);
-  let cash = STAKE, q = 0, last = 0, peak = STAKE, dd = 0, fees = 0, cost = 0, wins = 0, done = 0;
-  const step = z - a > 500 ? DAY : 1, curve = [STAKE], marks = [], worth = p => { const g = q * p * (1 - s); return cash + (g > 0 ? Math.max(0, g - F(g)) : 0); };
+  let cash = stake, q = 0, last = 0, peak = stake, dd = 0, fees = 0, cost = 0, wins = 0, done = 0;
+  const step = z - a > 500 ? DAY : 1, curve = [stake], marks = [], worth = p => { const g = q * p * (1 - s); return cash + (g > 0 ? Math.max(0, g - F(g)) : 0); };
   for (let i = a; i < z; i++) {
     const o = b.o[i], want = drip ? Math.min(1, Math.floor((i - a) / (7 * DAY)) * .1 + .1) : i ? sig[i - 1] : 0;
     if (want !== last) {
-      const eq = cash + q * o, move = drip ? Math.min(cash, STAKE * (want - last)) : want * eq - q * o;
+      const eq = cash + q * o, move = drip ? Math.min(cash, stake * (want - last)) : want * eq - q * o;
       if (move > .5) {
         const spend = Math.min(move, cash), f = Math.min(spend, F(spend));
         if (!q) cost = 0;

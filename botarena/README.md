@@ -35,3 +35,13 @@ Ten bots were added on 2026-12-23, before live practice began. None passed the p
   from the build machine, so its rules on bots are unchecked.
 - Slippage is a fixed 0.05% to 0.3%. New coins cost much more.
 - The coins are survivors, which flatters every result.
+
+## The 100 Test
+
+`hundred.js` adds 42 strategies to the 58 real bots, $100 each. Every strategy takes the
+same 100 fixed tests (one coin for 30 days, 50 older and 50 newer) and then trades live
+from 2026-12-24 00:00 UTC. The goal is 80 of 100. Never edit a rule after that start.
+
+At the start, with small-trade fees: RSI Classic won the most (41) but lost $4.19 per test.
+The luckiest of 100 random bots won 39. Only Crash Catcher (+$1.68) and Careful Crash
+Catcher (+$0.55) made money on average, and both sat out most tests.

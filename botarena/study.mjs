@@ -1,7 +1,7 @@
 // Prints the scoreboard as text from fresh prices: node study.mjs [fomo|major|none]
 import e from "./engine.mjs";
-import { candles } from "./prices.mjs";
-const fee = process.argv[2] || "fomo", raw = Object.fromEntries(e.COINS.map(c => [c, candles(c, e.START - 830 * 864e5)]));
+import { allCandles } from "./prices.mjs";
+const fee = process.argv[2] || "fomo", raw = await allCandles(e.COINS, e.START - 830 * 864e5);
 const m = e.align(raw), get = e.signals(m), W = e.windows(m.BTC.t);
 const res = (id, w) => e.pool(e.COINS.map(c => e.account(m[c], get(id, c), c, ...W[w], fee, id === "dca")));
 const bar = { past: e.luck(m, W.past, fee), recent: e.luck(m, W.recent, fee) }, $ = x => "$" + x.toFixed(2).padStart(6);
@@ -15,3 +15,6 @@ if (W.live[1] > W.live[0]) {
   for (const x of d.log) console.log(new Date(x.t).toISOString().slice(0, 10), x.top.map(t => `${name(t.id)} +${(t.gain * 100).toFixed(2)}%`).join(", ") || "nobody made money");
   console.log("MOST 1ST PLACES:", Object.entries(d.wins).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${name(id)} ${n}`).join(", ") || "none yet");
 }
+const h = e.hundred(m, get, fee), line = r => `${r.b.name} (${r.won}/100 tests, ${r.avg.toFixed(2)} avg, live $${r.live.toFixed(2)})`;
+console.log(`\nTHE 100 TEST ($100 each): best past ${[...h.rows].sort((a, b) => b.won - a.won).slice(0, 5).map(line).join("; ")} | luckiest random ${h.luck}/100 | Just Hold ${line(h.hold)} | made money on average: ${h.rows.filter(r => r.avg > 0).map(line).join("; ") || "none"}`);
+if (h.began) console.log("THE 100 TEST LIVE, top 5:", [...h.rows].sort((a, b) => b.live - a.live).slice(0, 5).map(line).join("; "), "| above $100:", h.rows.filter(r => r.live > 100).length, "of 100");
