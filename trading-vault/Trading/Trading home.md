@@ -24,7 +24,7 @@ updated: 2026-12-23
 |---|---|
 | **Basics** | [[Trading words]] · [[Reading a chart]] · [[Fees and break-even]] · [[Taxes (US)]] |
 | **Risk and mindset** | [[Risk rules]] · [[Position size]] · [[Trading psychology]] |
-| **Strategies** | [[Strategy scoreboard]] · [[Trend following]] · [[Breakouts]] · [[Buying crashes]] · [[Smart money concepts]] · [[Copy trading]] · [[Dollar-cost averaging]] |
+| **Strategies** | [[Strategy scoreboard]] · [[How long to hold]] · [[Trend following]] · [[Breakouts]] · [[Buying crashes]] · [[Smart money concepts]] · [[Copy trading]] · [[Dollar-cost averaging]] |
 | **YouTubers** | [[YouTuber guide]] · [[TJR]] · [[ICT]] · [[Rayner Teo]] · [[Ross Cameron]] · [[Umar Ashraf]] · [[Benjamin Cowen]] · [[Coin Bureau]] |
 | **Coins** | [[Coin comparison]] · [[Bitcoin]] · [[Ethereum]] · [[Solana]] · [[Dogecoin]] · [[Shiba Inu]] · [[Pepe]] · [[dogwifhat]] · [[Bonk]] |
 | **Meme coins** | [[Meme coin odds]] · [[Scam checklist]] |

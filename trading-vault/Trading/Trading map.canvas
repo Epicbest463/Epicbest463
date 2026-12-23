@@ -99,7 +99,7 @@
    "x": -890,
    "y": -60,
    "width": 340,
-   "height": 670,
+   "height": 760,
    "label": "Strategies",
    "color": "3"
   },
@@ -142,7 +142,7 @@
   {
    "id": "n2-4",
    "type": "file",
-   "file": "Trading/Strategies/Smart money concepts.md",
+   "file": "Trading/Strategies/How long to hold.md",
    "x": -870,
    "y": 320,
    "width": 300,
@@ -151,7 +151,7 @@
   {
    "id": "n2-5",
    "type": "file",
-   "file": "Trading/Strategies/Strategy scoreboard.md",
+   "file": "Trading/Strategies/Smart money concepts.md",
    "x": -870,
    "y": 410,
    "width": 300,
@@ -160,9 +160,18 @@
   {
    "id": "n2-6",
    "type": "file",
-   "file": "Trading/Strategies/Trend following.md",
+   "file": "Trading/Strategies/Strategy scoreboard.md",
    "x": -870,
    "y": 500,
+   "width": 300,
+   "height": 70
+  },
+  {
+   "id": "n2-7",
+   "type": "file",
+   "file": "Trading/Strategies/Trend following.md",
+   "x": -870,
+   "y": 590,
    "width": 300,
    "height": 70
   },

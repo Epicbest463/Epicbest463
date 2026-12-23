@@ -8,7 +8,7 @@ updated: 2026-12-23
 A social trading app at fomo.family. You see what others trade, and buy coins on several networks without moving money between them.
 
 > [!danger] Age rule
-> FOMO's terms say you must be **at least 18**, and a legal adult where you live. ([1](https://fomo.family/terms)) If you aren't yet, stay on paper trading. You lose nothing by practicing first.
+> FOMO's terms say you must be **at least 18**, and a legal adult where you live. ([1](https://fomo.family/terms)) Until then, stay on paper trading, and don't use someone else's account to get around it.
 
 | Question | Answer |
 |---|---|

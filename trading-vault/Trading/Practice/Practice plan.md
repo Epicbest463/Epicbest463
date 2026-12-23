@@ -16,7 +16,7 @@ Eight weeks, matching Bot Arena's live test. No real money.
 | 8 | Compare yourself with Just Hold and Crash Catcher |
 
 ## Before any real money, all of these must be true
-- [ ] You're 18 or older, or a parent is running the account in a way FOMO allows
+- [ ] You're 18 or older. FOMO's terms require it
 - [ ] A method passed all five checks in [[Bot Arena results]]
 - [ ] You followed your own rules for 8 weeks
 - [ ] You've checked the real fee on FOMO's trade screen

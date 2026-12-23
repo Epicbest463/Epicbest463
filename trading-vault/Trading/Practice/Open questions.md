@@ -8,9 +8,6 @@ updated: 2026-12-23
 Things to find out next. Fill in the answers as you go.
 
 ## For you
-- [ ] Are you 18 or older? FOMO requires it.
-- [ ] What fee does FOMO show for $50 of SOL, and for $50 of a meme coin?
-- [ ] How long would you hold a trade: hours, days or weeks?
 - [ ] Which YouTubers do you watch besides TJR?
 
 ## For research
