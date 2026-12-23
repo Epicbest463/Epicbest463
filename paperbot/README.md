@@ -1,6 +1,23 @@
 # paperbot
 
-Trades fake money on real prices. It cannot place real orders. Needs only Python 3.
+Trades fake money on real prices. It cannot place real orders.
+
+## The app
+
+Open `app.html` in a browser. Nothing to install. It places practice orders for
+4 strategies on 6 coins, explains each one, and scores them against a past test and
+a practice test on new prices.
+
+Practice started 2026-12-23 20:00 UTC. Do not move that date or edit a running
+strategy's rules, since that turns new results into hindsight. Add new strategies
+with their own `start`.
+
+    node study.mjs           # same scoreboard as text
+    node --test app.test.mjs # app tests
+
+## The command-line bot
+
+Needs only Python 3. Uses 1-hour candles by default; the app uses 4-hour ones.
 
     python3 paperbot.py backtest                     # all strategies on past prices
     python3 paperbot.py backtest --coin PEPEUSDT --fee 0.001
@@ -12,7 +29,7 @@ delete that file to start over. Prices come from Binance's public data.
 
 Strategies: `buy_hold`, `trend` (moving averages), `breakout` (new highs), `dip` (RSI).
 
-## Result: $100, April 2024 to November 2026, 1h candles
+## Command-line result: $100, April 2024 to November 2026, 1h candles
 
 Average final balance over DOGE, SHIB, PEPE, WIF, BONK and BTC, with a 0.4% fee
 and 0.2% slippage per trade:
