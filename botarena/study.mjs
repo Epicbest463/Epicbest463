@@ -1,4 +1,5 @@
 // Prints the scoreboard as text from fresh prices: node study.mjs [fomo|major|none]
+import { readFileSync } from "node:fs";
 import e from "./engine.mjs";
 import { allCandles } from "./prices.mjs";
 const fee = process.argv[2] || "fomo", raw = await allCandles(e.COINS, e.START - 830 * 864e5);
@@ -16,9 +17,10 @@ if (W.live[1] > W.live[0]) {
   console.log("MOST 1ST PLACES:", Object.entries(d.wins).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${name(id)} ${n}`).join(", ") || "none yet");
 }
 if (e.fullDays(Date.now())) {
-  const D = await e.daily100(await allCandles(e.COINS100, e.DAILY_FROM), Date.now()), name = id => id === "hold" ? "Just Hold" : e.HUNDRED.find(b => b.id === id).name, sum = a => a.reduce((x, y) => x + y, 0), ids = Object.keys(D.res).filter(id => id !== "hold"), d = D.days - 1;
+  const D = await e.daily100(await allCandles(e.COINS100, e.DAILY_FROM), Date.now()), name = id => id === "hold" ? "Just Hold" : e.HUNDRED.find(b => b.id === id).name, sum = a => a.reduce((x, y) => x + y, 0), ids = Object.keys(D.res).filter(id => e.HUNDRED.some(b => b.id === id)), d = D.days - 1;
   const last = id => `${name(id)} ${D.res[id].won[d]}/100 coins up, ${D.res[id].sat[d]} no change, ${D.res[id].gain[d].toFixed(2)} avg`, all = id => `${name(id)} ${sum(D.res[id].won)}/${D.days * 100}, ${sum(D.res[id].gain).toFixed(2)} avg total`;
   console.log(`\nDAILY 100 (100 coins, new prices), day ${D.days}: ${ids.sort((a, b) => D.res[b].won[d] - D.res[a].won[d] || D.res[b].gain[d] - D.res[a].gain[d]).slice(0, 5).map(last).join("; ")} | ${last("hold")}`);
+  if (D.days >= 7) { const T = JSON.parse(readFileSync(new URL("./thousand.json", import.meta.url))), w = e.weekly(D, e.HUNDRED.map(b => ({ b, avg: 0 })))[0]; console.log(`THE 1,000 TEST, week ${w.week} five: ${w.picks.map(p => `${name(p.id)} (live ${p.gain.toFixed(2)}, 1,000 tests ${T.res[p.id].avg.toFixed(2)} avg, ${T.res[p.id].won} won)`).join("; ")} | ${e.GRAND.map(g => `${g.name} live ${sum(D.res[g.id].gain).toFixed(2)}`).join("; ")}`); }
   console.log(`DAILY 100, all days: ${ids.sort((a, b) => sum(D.res[b].won) - sum(D.res[a].won)).slice(0, 5).map(all).join("; ")} | most money: ${ids.sort((a, b) => sum(D.res[b].gain) - sum(D.res[a].gain)).slice(0, 3).map(all).join("; ")} | ${all("hold")}`);
 }
 const h = e.hundred(m, get, fee), line = r => `${r.b.name} (${r.won}/100 tests, ${r.avg.toFixed(2)} avg, live $${r.live.toFixed(2)})`;

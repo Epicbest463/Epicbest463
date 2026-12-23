@@ -58,6 +58,12 @@ test("the daily 100: 100 fixed coins, full days only, earlier days never change"
   const n = 650 + 20, mk = () => { let p = 100; return Array.from({ length: n }, (_, i) => { const o = p; p *= Math.exp((rnd() - .5) * (rnd() < .04 ? .4 : .06)); return [e.DAILY_FROM + i * H, o, Math.max(o, p) * 1.01, Math.min(o, p) * .99, p, 1e6 * rnd()]; }); }, raw = Object.fromEntries(e.COINS100.map(c => [c, mk()]));
   const part = k => Object.fromEntries(e.COINS100.map(c => [c, raw[c].slice(0, 650 + k)]));
   assert.equal((await e.daily100(part(0), e.START - 1)).days, 0);
-  const [one, three] = [await e.daily100(part(8), e.START + 7.5 * H), await e.daily100(raw, e.START + 19.5 * H)]; assert.equal(one.days, 1); assert.equal(three.days, 3); assert.equal(Object.keys(three.res).length, 101);
+  const [one, three] = [await e.daily100(part(8), e.START + 7.5 * H), await e.daily100(raw, e.START + 19.5 * H)]; assert.equal(one.days, 1); assert.equal(three.days, 3); assert.equal(Object.keys(three.res).length, 101 + e.GRAND.length);
   for (const id in one.res) { const a = one.res[id], b = three.res[id]; assert.equal(a.won[0], b.won[0], id); assert.ok(Math.abs(a.gain[0] - b.gain[0]) < 1e-9, id); assert.ok(b.won.every((w, i) => w + b.sat[i] <= 100 && Number.isFinite(b.gain[i])), id); }
+});
+test("The 1,000 Test: weekly five come from full weeks, Grand Strategy never peeks ahead", async () => {
+  const { readFileSync } = await import("node:fs"), T = JSON.parse(readFileSync(new URL("./thousand.json", import.meta.url))); for (const b of [...e.HUNDRED, ...e.GRAND]) assert.equal(T.res[b.id].n, 1000, b.id);
+  const rows = e.HUNDRED.map((b, i) => ({ b, avg: -i })), res = Object.fromEntries(e.HUNDRED.map((b, i) => [b.id, { gain: Array(15).fill(i) }]));
+  assert.equal(e.weekly({ days: 6, res }, rows).length, 1); const w = e.weekly({ days: 15, res }, rows); assert.deepEqual(w.map(x => x.week), [2, 1, 0]); assert.equal(w[0].picks[0].id, e.HUNDRED[99].id); assert.equal(w[2].picks[0].id, e.HUNDRED[0].id);
+  for (const g of e.GRAND) { const s = g.sig(m.SOL, m), cut = 1203, a = e.align(Object.fromEntries(e.COINS.map(c => [c, raw[c].slice(0, cut)]))); assert.deepEqual([...g.sig(a.SOL, a)], [...s.slice(0, cut)]); assert.ok(s.every(v => v === 0 || v === 1)); }
 });

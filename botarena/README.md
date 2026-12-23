@@ -50,3 +50,13 @@ Catcher (+$0.55) made money on average, and both sat out most tests.
 each of 100 fixed coins, and each full UTC day counts how many of those accounts grew. The
 page works out missing days itself when it can reach Binance. On a day when everything
 rises, holding wins too (88 of 100 in a rehearsal), so compare with Just Hold.
+
+## The 1,000 Test
+
+`thousand.mjs` scores every strategy once on 1,000 other tests (98 coins, 30 days each, none
+shared with the first 100) and writes `thousand.json`. The page shows the week's five top
+live earners next to those results. First run: nothing made money. Best were Bull Flag
+(-$0.40 per test, only 72 tests traded) and Crash Catcher (-$0.56); best random bot -$3.23, holding -$6.40.
+
+`grand.js` holds the Grand Strategy, one entry per version. Version 1 was written once, not
+tuned, and failed (-$1.59 per test). Never edit a version: add a new one with a future `since`.
