@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bot arena</title>
+<meta name="claude:search" content="A paper trading arena where 50 bots trade fake $50 accounts on 8 crypto coins. Compare methods on a race chart and bot cards, track an 8-week live practice test, and get a plain-English read of a coin's chart. Yellow and black dashboard with colorful bot icons; a trading strategy leaderboard and backtester.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f1f3f4);--dim:light-dark(#56606a,#a3adb6);--line:light-dark(#dde1e4,#2c343b);--panel:light-dark(#f4f5f5,#1a2026);--slab:#ffd84a;--on:#101418;--hot:light-dark(#257de0,#338ced);--ghost:light-dark(#c5cbd0,#3c464f);--good:light-dark(#007a17,#3ccb52);--bad:light-dark(#c42b2c,#ff8182);
+--f0:light-dark(#257de0,#338ced);--f1:light-dark(#f47230,#e76624);--f2:light-dark(#00b894,#00a888);--f3:light-dark(#f2a600,#d28e05);--f4:light-dark(#ee7fac,#e24d8b);--f5:light-dark(#008a17,#0aac23);--f6:light-dark(#8a70ee,#9887ef);--f7:light-dark(#9aa4ad,#8b959e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:800;max-width:18em;text-wrap:balance}h2{font-size:26px;line-height:1.15;font-weight:800}h3{font-size:17px;font-weight:800;line-height:1.25}
+button,select,input{font:inherit;color:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+button{cursor:pointer;font-weight:700}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{background:var(--slab);color:var(--on);padding-block:18px 30px}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:26px}
+.logo{display:flex;gap:9px;align-items:center;font-weight:800;font-size:19px}
+nav{display:flex;flex-wrap:wrap;gap:4px}nav a{color:var(--on);text-decoration:none;font-weight:700;padding:10px 14px;border-radius:10px}nav a[aria-current]{background:var(--on);color:#fff}
+.feed{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.feed i{width:10px;height:10px;border-radius:50%;border:2px solid var(--on)}.feed.live i{background:#008a17}
+.keys{display:flex;flex-wrap:wrap;gap:16px 44px;margin-top:22px}.keys b{display:block;font-size:30px;font-weight:800;line-height:1.1}.keys span{font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding-block:18px;align-items:end}.tools label{font-size:14px;color:var(--dim);display:grid;gap:4px;flex:1 1 150px}.tools select,.tools input{width:100%;color:var(--ink)}
+main section{padding-block:0 44px}[hidden]{display:none!important}
+.chart{position:relative}.chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;font-weight:700;padding:6px 10px;border-radius:8px;white-space:nowrap;top:0;left:0}
+svg text{font:700 13px Manrope,system-ui,sans-serif;fill:var(--dim)}
+.note{color:var(--dim);font-size:15px;max-width:68ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-block:18px}.chips button{display:flex;gap:8px;align-items:center;padding:0 13px;font-size:15px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chips i{width:12px;height:12px;border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.card{background:var(--panel);border-radius:16px;padding:14px;display:grid;gap:10px;position:relative;align-content:start}
+.who{display:flex;gap:11px;align-items:center;padding-right:38px}.who small{color:var(--dim);font-size:13px;display:block}
+.tile{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#101418;flex:none}
+.open{all:unset;cursor:pointer;font-weight:800;font-size:17px;line-height:1.2}.open::after{content:"";position:absolute;inset:0;border-radius:16px}.open:focus-visible::after{outline:3px solid var(--hot)}
+.star{position:absolute;right:4px;top:6px;z-index:1;border:0;background:none;padding:0;width:44px;color:var(--dim)}.star[aria-pressed=true]{color:var(--ink)}.star[aria-pressed=true] svg{fill:var(--slab)}
+.money{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.money b{font-size:25px;font-weight:800;line-height:1}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.spark{width:100%;height:44px;display:block}
+.foot{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim)}
+.tag{white-space:nowrap;display:inline-flex;gap:5px;align-items:center;font-weight:700;font-size:13px}.tag svg{width:16px;height:16px}.tag.trial{background:var(--slab);color:var(--on);padding:1px 8px;border-radius:6px}.tag.passed{background:#008a17;color:#fff;padding:1px 8px;border-radius:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:34px}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin-block:10px}.bar i{display:block;height:100%;background:var(--hot)}
+ul.log{list-style:none;padding:0;margin:14px 0 0}ul.log li{display:flex;gap:11px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:15px}ul.log .tile{width:34px;height:34px;border-radius:9px}ul.log svg{width:18px;height:18px}ul.log li>span{flex:1 1 auto}ul.log time{margin-left:auto;text-align:right;color:var(--dim);font-size:13px;white-space:nowrap}
+.call{background:var(--slab);color:var(--on);border-radius:20px;padding:24px;display:grid;gap:12px;align-content:start}.call strong{font-size:clamp(34px,6vw,54px);line-height:1;font-weight:800}
+.facts{display:grid;gap:0;margin:14px 0 0}.facts div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}.facts dt{color:var(--dim)}.facts dd{margin:0;font-weight:700;text-align:right}
+form{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}form input{flex:1 1 240px}form button{background:var(--ink);color:var(--bg)}
+ol{padding-left:22px;margin:12px 0}li{margin-block:6px}
+dialog{border:0;border-radius:20px;padding:22px;width:min(780px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#101418b0}
+.x{float:right;padding:0;width:44px;display:grid;place-items:center}
+.checks{list-style:none;padding:0;margin:14px 0}.checks li{display:flex;gap:10px;align-items:flex-start}.checks li>:first-child{flex:none}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--dim);font-size:13px}th,td{padding:8px 6px;border-top:1px solid var(--line)}td+td,th+th{text-align:right}.scroll{overflow-x:auto}
+footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
+@media(max-width:600px){#log time{white-space:normal;max-width:76px}.keys{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}.keys b{font-size:25px}nav a{padding:10px 11px}}
+</style></head><body>
+<header class="band">
+ <div class="top"><div class="logo"><svg class="i"><use href="#bot"/></svg>Bot arena</div>
+ <nav aria-label="Pages"><a href="#arena">Arena</a><a href="#tracker">Tracker</a><a href="#coach">Coach</a><a href="#how">How it works</a></nav>
+ <div class="feed" id="feed" role="status"><i></i><span>Loading</span></div></div>
+ <h1 id="title">50 bots, fake money, real prices</h1><div class="keys" id="keys"></div>
+</header>
+<main>
+<div class="band tools" id="tools">
+ <label>Test<select id="win"><option value="past">Past test (18 months)</option><option value="recent">Recent test (last 6 months)</option><option value="live">Live practice</option></select></label>
+ <label>Coins<select id="set"><option value="all">All 8 coins</option><option value="major">Big coins: BTC, ETH, SOL</option><option value="meme">Meme coins</option></select></label>
+ <label>Trading fees<select id="fee"><option value="fomo">FOMO, small trades (about 2%)</option><option value="major">FOMO, big coins (0.05%)</option><option value="none">No fees (not realistic)</option></select></label>
+</div>
+<section id="arena" class="band">
+ <div class="chart" id="race"></div><p class="note" id="racenote" style="margin-top:10px"></p>
+ <div class="chips" id="fams"></div>
+ <div class="tools" style="padding-top:0"><label>Find a bot<input id="q" type="search" placeholder="Turtle, whale, dip"></label><label>Sort by<select id="sort"><option value="net">Most money</option><option value="dd">Smallest drop</option><option value="up">Most coins in profit</option><option value="status">Closest to passing</option></select></label></div>
+ <div class="grid" id="cards"></div>
+</section>
+<section id="tracker" class="band" hidden>
+ <div class="two"><div><h2 id="day"></h2><div class="bar"><i id="prog"></i></div><p class="note" id="daynote"></p><h2 style="margin-top:30px">Live standings</h2><ul class="log" id="stand"></ul></div>
+ <div><h2>Latest trades</h2><p class="note" id="lognote"></p><ul class="log" id="log"></ul></div></div>
+</section>
+<section id="coach" class="band" hidden>
+ <div class="chips" id="coins" style="margin-top:0"></div>
+ <div class="two"><div class="call" id="call"></div><div><div class="chart" id="cchart"></div><dl class="facts" id="cfacts"></dl></div></div>
+ <div class="two" style="margin-top:44px">
+ <div><h2>What would this cost on FOMO?</h2><form onsubmit="return false"><input id="amt" type="number" inputmode="decimal" min="1" max="100000" value="50" aria-label="Trade size in dollars"></form><dl class="facts" id="cost"></dl></div>
+ <div><h2>Check any FOMO coin</h2><p class="note">Paste a coin's address, or type its name. This looks up its size, age and chart, and points out danger signs.</p><form id="tokf"><input id="tok" placeholder="Coin address or name" aria-label="Coin address or name" autocomplete="off"><button>Check coin</button></form><div id="tokout" aria-live="polite"></div></div></div>
+</section>
+<section id="how" class="band" hidden style="padding-top:24px"><div class="two">
+ <div><h2>How a bot passes</h2><ol><li>It makes money in the 18-month past test, after fees.</li><li>It makes money again in the most recent 6 months.</li><li>It beats simply holding the coins in both.</li><li>It beats the luckiest of 50 bots that trade at random. With 50 bots, one will always look good by chance.</li><li>It makes money, and beats holding, in at least 8 weeks and 10 trades of live practice. Nobody can fake this one: those prices have not happened yet.</li></ol><p class="note">Until all five are checked, a result is a clue and not a method. Even then, it can stop working.</p></div>
+ <div><h2>What is being simulated</h2><ol><li>Every bot gets a separate fake $50 for each coin. Its score is the average of those accounts.</li><li>Bots decide when a 4-hour candle closes and trade at the next candle's opening price.</li><li>Each trade also loses a little to price movement: 0.05% to 0.3%, depending on the coin. New, tiny coins cost far more.</li><li>Bots only buy and sell. No borrowing, no betting on a fall.</li><li>These 8 coins survived and got big. Most meme coins go to zero, so results on new coins would be worse.</li><li>The live test is worked out from real prices since it began, so nothing is missed while your PC is off.</li></ol></div>
+</div></section>
+</main>
+<footer class="band">Practice only. This site cannot place real orders, and nothing here is financial advice. Prices: Binance public data, in USDT. Icons: Lucide (ISC license).</footer>
+<dialog id="dlg" aria-labelledby="dname"></dialog>
+<!--ICONS-->
+<script id="engine">
+//ENGINE
+</script>
+<script id="data">
+//DATA
+</script>
+<script id="app">
+{
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const usd = x => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const price = x => "$" + (x >= 1 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : x.toPrecision(4).replace(/e-(\d+)/, "e-$1"));
+const px = x => x >= 1e-3 ? price(x) : "$" + x.toFixed(Math.min(12, 3 - Math.floor(Math.log10(x))));
+const pct = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(d) + "%", tone = x => x >= 0 ? "good" : "bad";
+const ico = n => `<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`, day = t => new Date(t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+const stamp = t => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const FC = f => `var(--f${FAMILIES.indexOf(f)})`, tile = b => `<span class="tile" style="background:${FC(b.family)}">${ico(b.icon)}</span>`;
+const SETS = { all: COINS, major: COINS.slice(0, 3), meme: COINS.slice(3) }, LABEL = { past: "past test", recent: "recent test", live: "live practice" };
+const STATUS = { passed: ["badge-check", "Passed all 5"], trial: ["hourglass", "On trial"], failed: ["x", "Failed"], yard: ["ruler", "Yardstick"] };
+let save = { win: "recent", set: "all", fee: "fomo", sort: "net", fam: "", stars: [], coin: "SOL", amt: "50" };
+try { Object.assign(save, JSON.parse(localStorage.botarena || "{}")); } catch {}
+const keep = () => { try { localStorage.botarena = JSON.stringify(save); } catch {} };
+let market = unpack(), get, W, memo, live = false, lastOk = 0;
+
+function unpack() {
+  const raw = Uint8Array.from(atob(DATA.b64), c => c.charCodeAt(0)), f = new Float32Array(raw.buffer), m = {}, n = DATA.n, t = Array.from({ length: n }, (_, i) => DATA.t0 + i * H4);
+  COINS.forEach((c, j) => { const b = m[c] = { n, t }; [..."ohlcv"].forEach((k, q) => b[k] = Float64Array.from(f.subarray((j * 5 + q) * n, (j * 5 + q + 1) * n))); });
+  return m;
+}
+const acct = (id, c, w, fee) => account(market[c], get(id, c), c, ...W[w], fee, id === "dca");
+function board(set = save.set, fee = save.fee) {
+  return memo[set + fee] ||= (() => {
+    const cs = SETS[set], one = id => Object.fromEntries(["past", "recent", "live"].map(w => [w, pool(cs.map(c => acct(id, c, w, fee)))]));
+    const res = Object.fromEntries(BOTS.map(b => [b.id, one(b.id)])), bar = { past: luck(market, W.past, fee, cs), recent: luck(market, W.recent, fee, cs) }, days = daysIn();
+    const st = Object.fromEntries(BOTS.map(b => [b.id, b.family === "Yardsticks" ? { ...judge(res[b.id], res.hold, bar, days), status: "yard" } : judge(res[b.id], res.hold, bar, days)]));
+    return { res, bar, st };
+  })();
+}
+const daysIn = () => Math.max(0, (market.BTC.t.at(-1) + H4 - START) / 864e5) * (W.live[1] > W.live[0] ? 1 : 0);
+function compute() { get = signals(market); W = windows(market.BTC.t); memo = {}; }
+
+// ---------- charts ----------
+function path(v, x, y) { let d = ""; v.forEach((q, i) => d += (i ? "L" : "M") + x(i).toFixed(1) + " " + y(q).toFixed(1)); return d; }
+const thin = (v, n) => { if (v.length <= n) return v; const k = (v.length - 1) / (n - 1); return Array.from({ length: n }, (_, i) => v[Math.round(i * k)]); };
+function spark(v) {
+  v = thin(v, 60); const a = Math.min(...v, 50), z = Math.max(...v, 50), y = q => 41 - (q - a) / (z - a || 1) * 38, x = i => i / Math.max(1, v.length - 1) * 200;
+  return `<svg class="spark" viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${y(50)}H200" stroke="var(--ghost)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="${path(v, x, y)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function race() {
+  const el = $("race"), { res } = board(), w = save.win, wide = Math.max(300, el.clientWidth), tall = wide < 600 ? 300 : 400, [a, z] = W[w];
+  if (z - a < 2) { el.innerHTML = `<div class="call" style="background:var(--panel);color:var(--ink)"><h2>Live practice ${Date.now() < START ? "starts " + stamp(START) : "has just started"}</h2><p>The first lines appear here once two 4-hour candles have finished. Until then, look at the recent test.</p></div>`; $("racenote").textContent = ""; return; }
+  const list = BOTS.map(b => ({ b, v: thin(res[b.id][w].curve, 140) })), top = BOTS.filter(b => b.family !== "Yardsticks").sort((p, q) => res[q.id][w].net - res[p.id][w].net)[0];
+  const all = list.flatMap(l => l.v), lo = w === "past" ? 0 : Math.max(0, Math.min(...all) * .98), hi = Math.max(...all, 52) * 1.03, R = wide < 600 ? 108 : 150, n = list[0].v.length;
+  const x = i => 38 + i / (n - 1) * (wide - 38 - R), y = q => 12 + (1 - (q - lo) / (hi - lo)) * (tall - 42), raw = (hi - lo) / 6, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(s => s * mag >= raw) * mag;
+  let g = ""; for (let q = Math.ceil(lo / step) * step; q < hi; q += step) g += `<path d="M38 ${y(q)}H${wide - R}" stroke="var(--line)"/><text x="32" y="${y(q) + 4}" text-anchor="end">$${+q.toFixed(1)}</text>`;
+  const line = (l, c, s) => `<path d="${path(l.v, x, y)}" fill="none" stroke="${c}" stroke-width="${s}" stroke-linejoin="round"/>`, L = list.find(l => l.b === top), H = list.find(l => l.b.id === "hold");
+  const ends = [[L.v.at(-1), top.name], [50, "Your $50"], [H.v.at(-1), "Just Hold"]].map(([v, s]) => ({ y: y(v), s })).sort((p, q) => p.y - q.y); for (let i = 1; i < 3; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 18);
+  el.innerHTML = `<svg viewBox="0 0 ${wide} ${tall}" height="${tall}" role="img" aria-label="Value of all 50 accounts over time. ${esc(top.name)} leads with ${usd(res[top.id][w].net)}. Just Hold ends at ${usd(res.hold[w].net)}.">${g}${list.filter(l => l !== L && l !== H).map(l => line(l, "var(--ghost)", 1)).join("")}<path d="M38 ${y(50)}H${wide - R}" stroke="var(--ink)" stroke-dasharray="5 5"/>${line(H, "var(--ink)", 2)}${line(L, "var(--hot)", 3)}${ends.map(e => `<text x="${wide - R + 8}" y="${e.y + 4}" style="fill:var(--ink)">${esc(e.s)}</text>`).join("")}<text x="38" y="${tall - 6}">${day(market.BTC.t[a])}</text><text x="${wide - R}" y="${tall - 6}" text-anchor="end">${day(market.BTC.t[z - 1])}</text><g id="hov"></g></svg><div class="tip" hidden></div>`;
+  const svg = el.firstChild, tip = el.lastChild; let cur;
+  svg.onpointermove = ev => {
+    const r = svg.getBoundingClientRect(), k = wide / r.width, mx = (ev.clientX - r.left) * k, my = (ev.clientY - r.top) * k, i = Math.max(0, Math.min(n - 1, Math.round((mx - 38) / (wide - 38 - R) * (n - 1))));
+    cur = list.reduce((p, l) => Math.abs(y(l.v[i]) - my) < Math.abs(y(p.v[i]) - my) ? l : p); svg.style.cursor = "pointer";
+    $("hov").innerHTML = `<path d="${path(cur.v, x, y)}" fill="none" stroke="var(--f1)" stroke-width="3"/><path d="M${x(i)} 12V${tall - 30}" stroke="var(--dim)"/><circle cx="${x(i)}" cy="${y(cur.v[i])}" r="5" fill="var(--f1)" stroke="var(--bg)" stroke-width="2"/>`;
+    tip.hidden = false; tip.textContent = `${cur.b.name}: ${usd(cur.v[i])}, ${day(market.BTC.t[a + Math.round(i / (n - 1) * (z - 1 - a))])}`;
+    tip.style.left = Math.max(0, Math.min(wide - tip.offsetWidth, x(i) + 12)) + "px"; tip.style.top = Math.max(0, y(cur.v[i]) - 42) + "px";
+  };
+  svg.onpointerleave = () => { tip.hidden = true; $("hov").innerHTML = ""; }; svg.onclick = () => cur && open(cur.b.id);
+  $("racenote").textContent = `Each line is one bot's average account. Move over the chart to see names, or press a line to open the bot. The luckiest of 50 random traders ${w === "live" ? "is only worked out for the past tests" : "ended at " + usd(board().bar[w])}.`;
+}
+function priceChart(el, b, a, z, marks = []) {
+  const wide = Math.max(280, el.clientWidth), tall = 250, n = z - a, v = Array.from(b.c.slice(a, z)); if (n < 2) { el.innerHTML = `<p class="note">The chart appears after two 4-hour candles.</p>`; return; }
+  const lo = Math.min(...v), hi = Math.max(...v), x = i => 4 + i / (n - 1) * (wide - 8), y = q => 20 + (1 - (q - lo) / (hi - lo || 1)) * (tall - 64), k = Math.max(1, Math.floor(n / 500)), pts = v.map((q, i) => [i, q]).filter((p, i) => i % k === 0 || i === n - 1);
+  el.innerHTML = `<svg viewBox="0 0 ${wide} ${tall}" height="${tall}" role="img" aria-label="Price from ${px(v[0])} to ${px(v[n - 1])}"><path d="${pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join("")}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>${marks.map(([i, buy, o]) => { const X = x(i - a), Y = y(Math.max(lo, Math.min(hi, o))); return `<path d="${buy ? `M${X} ${Y + 4}l6 10h-12z` : `M${X} ${Y - 4}l6 -10h-12z`}" fill="${buy ? "var(--f0)" : "var(--f1)"}" stroke="var(--bg)"/>`; }).join("")}<text x="4" y="13">High ${px(hi)}</text><text x="${wide - 4}" y="13" text-anchor="end">Low ${px(lo)}</text><text x="4" y="${tall - 4}">${day(b.t[a])}</text><text x="${wide - 4}" y="${tall - 4}" text-anchor="end">${day(b.t[z - 1])}</text><g class="h"></g></svg><div class="tip" hidden></div>`;
+  const s = el.firstChild, tip = el.lastChild, h = s.querySelector(".h");
+  s.onpointermove = ev => { const r = s.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((ev.clientX - r.left) * wide / r.width - 4) / (wide - 8) * (n - 1)))); h.innerHTML = `<path d="M${x(i)} 20V${tall - 40}" stroke="var(--dim)"/><circle cx="${x(i)}" cy="${y(v[i])}" r="4" fill="var(--hot)"/>`; tip.hidden = false; tip.textContent = `${px(v[i])}, ${stamp(b.t[a + i])}`; tip.style.left = Math.max(0, Math.min(wide - tip.offsetWidth, x(i) + 10)) + "px"; tip.style.top = "24px"; };
+  s.onpointerleave = () => { tip.hidden = true; h.innerHTML = ""; };
+}
+
+// ---------- views ----------
+const tagOf = s => `<span class="tag ${s}">${ico(STATUS[s][0])}${STATUS[s][1]}</span>`;
+function head() {
+  const { res, st, bar } = board(), real = BOTS.filter(b => b.family !== "Yardsticks"), ok = real.filter(b => ["trial", "passed"].includes(st[b.id].status)), done = real.filter(b => st[b.id].status === "passed"), w = save.win, began = W.live[1] > W.live[0];
+  $("title").textContent = done.length ? `${done.length} ${done.length === 1 ? "bot has" : "bots have"} passed every test` : ok.length ? `${ok.length} of 50 bots survived the past tests. None is proven yet.` : "No bot has passed the past tests with these settings";
+  const best = [...real].sort((a, b) => res[b.id][w].net - res[a.id][w].net)[0], up = real.filter(b => res[b.id][w].net > STAKE).length, none = w === "live" && !began;
+  $("keys").innerHTML = [[none ? "$50.00" : usd(res[best.id][w].net), none ? "each bot's starting money" : `${esc(best.name)}, best in the ${LABEL[w]}`], [none ? "$50.00" : usd(res.hold[w].net), "if you just held the coins"], [`${none ? 0 : up} of ${real.length}`, "methods that made money"], [began ? `Day ${Math.floor(daysIn()) + 1}` : "Not started", `of ${TRIAL_DAYS} days of live practice`]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
+}
+function cards() {
+  const { res, st } = board(), w = save.win, q = $("q").value.trim().toLowerCase(), rankS = { passed: 0, trial: 1, failed: 2, yard: 3 };
+  const by = { net: (a, b) => b.r.net - a.r.net, dd: (a, b) => a.r.dd - b.r.dd, up: (a, b) => b.r.up - a.r.up || b.r.net - a.r.net, status: (a, b) => rankS[a.s.status] - rankS[b.s.status] || b.s.checks.filter(Boolean).length - a.s.checks.filter(Boolean).length || b.r.net - a.r.net }[save.sort];
+  const l = BOTS.map(b => ({ b, r: res[b.id][w], s: st[b.id] })).filter(({ b }) => (!save.fam || (save.fam === "star" ? save.stars.includes(b.id) : b.family === save.fam)) && (b.name + b.about + b.family).toLowerCase().includes(q)).sort(by);
+  $("cards").innerHTML = l.map(({ b, r, s }) => `<article class="card"><div class="who">${tile(b)}<div><button class="open" data-b="${b.id}">${esc(b.name)}</button><small>${esc(b.family)}</small></div></div><button class="star" data-s="${b.id}" aria-pressed="${save.stars.includes(b.id)}" aria-label="Follow ${esc(b.name)}">${ico("star")}</button><div class="money"><b>${usd(r.net)}</b><span class="${tone(r.net - STAKE)}">${pct(r.net / STAKE - 1)}</span></div>${spark(r.curve)}<div class="foot"><span>${r.up} of ${r.of} coins up, ${r.done} trades</span>${tagOf(s.status)}</div></article>`).join("") || `<p class="note">${save.fam === "star" ? "You are not following any bots yet. Press the star on a bot to follow it." : "No bot matches that search."}</p>`;
+}
+function fams() { $("fams").innerHTML = [["", "All bots"], ["star", "Following"], ...FAMILIES.map(f => [f, f])].map(([k, n]) => `<button data-f="${k}" aria-pressed="${save.fam === k}">${k && k !== "star" ? `<i style="background:${FC(k)}"></i>` : ""}${n}</button>`).join(""); }
+function tracker() {
+  const { res, st } = board(), began = W.live[1] > W.live[0], d = daysIn(), t = market.BTC.t;
+  $("day").textContent = began ? `Day ${Math.floor(d) + 1} of ${TRIAL_DAYS}` : `Live practice starts ${stamp(START)}`; $("prog").style.width = Math.min(100, d / TRIAL_DAYS * 100) + "%";
+  $("daynote").textContent = `Every bot ${began ? "started" : "starts"} this test with a fresh fake $50 per coin. Next decision: ${stamp((Math.floor(Date.now() / H4) + 1) * H4)}. Bots on trial are listed first, then the ones you follow.`;
+  const pr = b => (st[b.id].status === "passed" ? 0 : st[b.id].status === "trial" ? 1 : save.stars.includes(b.id) ? 2 : 3);
+  $("stand").innerHTML = [...BOTS].sort((a, b) => pr(a) - pr(b) || res[b.id].live.net - res[a.id].live.net).slice(0, 14).map(b => { const n = res[b.id].live.net; return `<li>${tile(b)}<button class="open" style="font-size:15px" data-b="${b.id}">${esc(b.name)}</button>${["trial", "passed"].includes(st[b.id].status) ? tagOf(st[b.id].status) : ""}<time style="color:var(--ink);font-size:15px"><b>${usd(n)}</b> <span class="${tone(n - STAKE)}">${pct(n / STAKE - 1)}</span></time></li>`; }).join("");
+  document.querySelectorAll("#stand .open,#log .open").forEach(e => e.parentNode.style.position = "relative");
+  const w = began ? "live" : "recent", ev = BOTS.flatMap(b => SETS[save.set].flatMap(c => acct(b.id, c, w, save.fee).marks.map(m => ({ b, c, m })))).sort((p, q) => q.m[0] - p.m[0] || pr(p.b) - pr(q.b)).slice(0, 30);
+  $("lognote").textContent = began ? "Fake orders placed since live practice began, newest first." : "Live practice has not started, so these are the last fake orders from the recent test.";
+  $("log").innerHTML = ev.map(({ b, c, m }) => `<li style="position:relative">${tile(b)}<span><button class="open" style="font-size:15px" data-b="${b.id}">${esc(b.name)}</button> ${m[1] ? "bought" : "sold"} ${c} at ${px(m[2])}</span><time>${stamp(t[m[0]])}</time></li>`).join("") || `<li>No orders yet.</li>`;
+}
+// Plain-English read of any 4-hour chart. Uses finished candles only (k = last finished).
+function read(b, k) {
+  const s = sma(b.c, Math.min(200, Math.floor(k / 2) || 1)), r = rsi(b.c, 14)[k], c = b.c[k], a = atr(b, 14)[k] / c, d1 = k >= 6 ? c / b.c[k - 6] - 1 : 0, d7 = k >= 42 ? c / b.c[k - 42] - 1 : null, h = Math.max(...b.h.slice(Math.max(0, k - 180), k + 1));
+  return { rows: [["Big trend", c > s[k] ? "Up (above its long average)" : "Down (below its long average)"], ["Last 24 hours", pct(d1)], ["Last 7 days", d7 === null ? "Too new" : pct(d7)], ["Below its 30-day high", pct(c / h - 1)], ["Buying pressure (RSI)", `${r.toFixed(0)}, ${r > 70 ? "overheated" : r < 30 ? "oversold" : "normal"}`], ["Normal 4-hour swing", "±" + (a * 100).toFixed(1) + "%"]], up: c > s[k], d1, r, a };
+}
+function coach() {
+  const c = save.coin, b = market[c], k = b.t.at(-1) + H4 <= Date.now() ? b.n - 1 : b.n - 2, { st } = board("all", save.fee), now = b.c.at(-1), t = BOTS.filter(x => ["trial", "passed"].includes(st[x.id].status)), inn = x => get(x.id, c)[k] > 0, was = x => get(x.id, c)[k - 1] > 0;
+  const real = BOTS.filter(x => x.family !== "Yardsticks" && x.id !== "dca"), n = real.filter(inn).length, holding = t.filter(inn), fresh = holding.filter(x => !was(x)), sold = t.filter(x => !inn(x) && was(x)), names = l => l.map(x => x.name).join(", ");
+  const verdict = fresh.length ? ["Practice buy", `${names(fresh)} just gave a buy signal on this coin.`] : holding.length ? ["Already in", `${names(holding)} bought earlier. Buying now is late, so do not chase it.`] : sold.length ? ["Practice sell", `${names(sold)} just left this coin.`] : ["Wait", t.length ? `No bot that survived the past tests wants this coin right now (${names(t)}).` : "No bot survived the past tests with these fees, so there is no signal worth following."];
+  $("coins").innerHTML = COINS.map(x => `<button data-c="${x}" aria-pressed="${x === c}">${x}</button>`).join("");
+  $("call").innerHTML = `<h3>${c} at ${px(now)}</h3><strong>${verdict[0]}</strong><p>${esc(verdict[1])}</p><div><h3>${n} of ${real.length} methods would be holding ${c}</h3><div class="bar" style="background:#10141826"><i style="width:${n / real.length * 100}%;background:#101418"></i></div><p style="font-size:14px">This is a crowd vote and mostly shows the mood. Most of these methods lose money after fees.</p></div>${t.some(x => x.id === "crash") && !holding.length ? `<p><b>Next trigger:</b> Crash Catcher buys if a 4-hour candle closes below ${px(b.c[k - 5] * .85)}.</p>` : ""}<p style="font-size:14px"><b>Practice signal.</b> No method has earned real money until it passes all five checks.</p>`;
+  priceChart($("cchart"), b, Math.max(0, b.n - 180), b.n); $("cfacts").innerHTML = rows(read(b, k).rows);
+}
+const rows = l => l.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("");
+function cost() {
+  const n = +$("amt").value; if (!(n > 0)) { $("cost").innerHTML = rows([["Trade size", "Type an amount above 0"]]); return; }
+  // Smallest price rise r where selling returns the money put in
+  const f = FEES.fomo(n), s = .003, q = (n - f) / (1 + s), back = r => { const g = q * (1 + r) * (1 - s); return g - FEES.fomo(g); }; let r = 0; while (back(r) < n && r < 5) r += .0005;
+  $("cost").innerHTML = rows([["Fee to buy", usd(f)], ["Fee to sell", "about " + usd(FEES.fomo(n))], ["Coin must rise this much just to break even", pct(r)], ["Buying and selling once a day for 10 days, flat price", usd(Array.from({ length: 10 }).reduce(v => { const g = (v - FEES.fomo(v)) / (1 + s) * (1 - s); return g - FEES.fomo(g); }, n)) + " left"]]) + `<p class="note" style="margin-top:12px">Uses the small-trade fees that FOMO guides list for Solana coins. The fee on FOMO's own trade screen is the one that counts. Big coins may cost less.</p>`;
+}
+async function token(e) {
+  e?.preventDefault(); const q = $("tok").value.trim(), out = $("tokout"); if (!q) return; out.innerHTML = `<p class="note" style="margin-top:14px">Looking it up.</p>`;
+  let p, same = 0; try { const j = await (await fetch("https://api.dexscreener.com/latest/dex/search?q=" + encodeURIComponent(q))).json(); const hits = (j.pairs || []).filter(x => x.baseToken && (x.baseToken.address.toLowerCase() === q.toLowerCase() || x.baseToken.symbol.toLowerCase() === q.toLowerCase().replace(/^\$/, "") || x.baseToken.name.toLowerCase().includes(q.toLowerCase()))).sort((a, b) => (b.volume?.h24 || 0) - (a.volume?.h24 || 0)); p = hits[0]; same = new Set(hits.map(x => x.baseToken.address.toLowerCase())).size; }
+  catch { out.innerHTML = `<p class="note" style="margin-top:14px">Could not reach the price service. If you are viewing this inside Claude, outside lookups are blocked: open the downloaded file on your PC instead.</p>`; return; }
+  if (!p) { out.innerHTML = `<p class="note" style="margin-top:14px">No coin found. Paste its full address from FOMO.</p>`; return; }
+  const age = p.pairCreatedAt ? (Date.now() - p.pairCreatedAt) / 864e5 : null, liq = p.liquidity?.usd || 0, cap = p.marketCap || p.fdv || 0, ch = (p.priceChange?.h24 ?? 0) / 100, tx = p.txns?.h24 || {}, bad = [];
+  if (same > 1) bad.push(`${same} different coins use this name, and copycats are often scams. This is the most traded one. Paste the exact address to be sure.`);
+  if ((tx.buys || 0) + (tx.sells || 0) < 50 || (p.volume?.h24 || 0) < 1e4) bad.push("Almost nobody is trading this. It may be fake, dead, or impossible to sell.");
+  if (liq < 5e4) bad.push("Very little money in the pool. You may not be able to sell near this price."); else if (liq < 25e4) bad.push("Small pool, so your own trades and others' will move the price a lot.");
+  if (age !== null && age < 7) bad.push("Less than a week old. Most coins this new go to near zero."); if (cap && liq / cap < .01) bad.push("The pool is tiny next to the coin's claimed value.");
+  if (ch > .5) bad.push("Already up over 50% today. Buying now is chasing."); if (ch < -.4) bad.push("Down over 40% today."); if (tx.buys > 200 && tx.sells < tx.buys * .1) bad.push("Almost nobody is selling. That can mean selling is blocked.");
+  const big = x => "$" + Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(x);
+  out.innerHTML = `<h3 style="margin-top:20px">${esc(p.baseToken.name)} (${esc(p.baseToken.symbol)}) on ${esc(p.chainId)}</h3><p class="note" style="font-size:13px;overflow-wrap:anywhere">Names are easy to copy. Check this is the exact address in FOMO: ${esc(p.baseToken.address)}</p><p style="margin-top:10px"><b>${bad.length ? `${bad.length} danger ${bad.length === 1 ? "sign" : "signs"}` : "No danger signs found in these numbers. That does not make it safe."}</b></p>${bad.length ? `<ul>${bad.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}<dl class="facts">${rows([["Price", px(+p.priceUsd || 0)], ["Last 24 hours", pct(ch)], ["Money in the pool", big(liq)], ["Claimed value", cap ? big(cap) : "Unknown"], ["Age", age === null ? "Unknown" : age < 2 ? Math.round(age * 24) + " hours" : Math.round(age) + " days"], ["Buys / sells today", `${tx.buys ?? "?"} / ${tx.sells ?? "?"}`]])}</dl><div class="chart" id="tchart" style="margin-top:16px"></div><dl class="facts" id="tfacts"></dl>`;
+  try {
+    const net = { ethereum: "eth", avalanche: "avax", polygon: "polygon_pos" }[p.chainId] || p.chainId, r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${encodeURIComponent(net)}/pools/${encodeURIComponent(p.pairAddress)}/ohlcv/hour?aggregate=4&limit=500&currency=usd&token=${encodeURIComponent(p.baseToken.address)}`); if (!r.ok) throw 0;
+    const l = (await r.json()).data.attributes.ohlcv_list.map(x => x.map(Number)).sort((a, b) => a[0] - b[0]); if (l.length < 12) { $("tchart").innerHTML = `<p class="note">Too new for a useful chart: only ${l.length} four-hour candles.</p>`; return; }
+    const b = { n: l.length, t: l.map(x => x[0] * 1e3) }; [..."ohlcv"].forEach((k, i) => b[k] = Float64Array.from(l, x => x[i + 1])); const x = read(b, b.n - 2);
+    priceChart($("tchart"), b, Math.max(0, b.n - 180), b.n); $("tfacts").innerHTML = rows([["Chart says", x.d1 < -.15 ? "Crashing. Crash Catcher would look here, but it is only tested on big coins" : !x.up ? "Trend is down. Wait" : x.r > 70 ? "Overheated. Do not chase" : "Trend is up, with no tested signal. Wait"], ...x.rows]);
+  } catch { if ($("tchart")) $("tchart").innerHTML = `<p class="note">The chart for this coin could not be loaded, so only the numbers above are checked.</p>`; }
+}
+let shown = null;
+function open(id, coin) {
+  const b = BOTS.find(x => x.id === id), { res, st, bar } = board(), r = res[id], s = st[id], w = save.win === "live" && W.live[1] - W.live[0] < 2 ? "recent" : save.win, cs = SETS[save.set], list = cs.map(c => [c, acct(id, c, w, save.fee)]); coin = coin || [...list].sort((p, q) => q[1].net - p[1].net)[0][0]; shown = [id, coin];
+  const h = res.hold, text = [`Made money in the past test: ${usd(r.past.net)}`, `Made money in the recent test: ${usd(r.recent.net)}`, `Beat holding in both (${usd(h.past.net)} and ${usd(h.recent.net)})`, `Beat the luckiest random trader in both (${usd(bar.past)} and ${usd(bar.recent)})`, `8 weeks and ${TRIAL_TRADES} trades of live practice: day ${Math.min(TRIAL_DAYS, Math.floor(daysIn()))}, ${r.live.done} trades, ${usd(r.live.net)}`];
+  $("dlg").innerHTML = `<button class="x" id="dx" aria-label="Close">${ico("x")}</button><div class="who">${tile(b)}<div><h2 id="dname">${esc(b.name)}</h2><small>${esc(b.family)}</small></div></div><p style="margin-top:12px">${esc(b.about)}</p>
+  ${id === "crash" ? `<p class="note" style="margin-top:10px"><b>Be careful with this one.</b> When checked on December 23, 2026, its 60 past trades came from only about 25 different days, and changing the 15% trigger to 12% turned the past profit into a loss. It may be luck.</p>` : ""}
+  <ul class="checks">${text.map((x, i) => `<li><span class="${s.checks[i] === null ? "" : s.checks[i] ? "good" : "bad"}">${ico(s.checks[i] === null ? "hourglass" : s.checks[i] ? "check" : "x")}</span><span>${x}${s.checks[i] === null ? " (in progress)" : s.checks[i] ? "" : " (no)"}</span></li>`).join("")}</ul>
+  <h3>Trades on ${coin} in the ${LABEL[w]}</h3><p class="note" style="font-size:14px">Blue triangles are buys, orange are sells.</p><div class="chart" id="dchart"></div>
+  <div class="scroll"><table><thead><tr><th>Coin</th><th>Ended with</th><th>Trades won</th><th>Fees paid</th><th>Worst drop</th></tr></thead><tbody>${list.map(([c, a]) => `<tr><td><button data-dc="${c}" aria-pressed="${c === coin}">${c}</button></td><td class="${tone(a.net - STAKE)}">${usd(a.net)}</td><td>${a.wins} of ${a.done}</td><td>${usd(a.fees)}</td><td>${Math.round(a.dd * 100)}%</td></tr>`).join("")}</tbody></table></div>`;
+  if (!$("dlg").open) $("dlg").showModal(); priceChart($("dchart"), market[coin], ...W[w], list.find(x => x[0] === coin)[1].marks);
+}
+const VIEWS = ["arena", "tracker", "coach", "how"], view = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "arena";
+function draw() {
+  const v = view(); for (const x of VIEWS) $(x).hidden = x !== v; document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  $("tools").hidden = v === "how"; $("win").parentNode.hidden = v !== "arena"; $("set").parentNode.hidden = v === "coach"; head();
+  if (v === "arena") { race(); fams(); cards(); } if (v === "tracker") tracker(); if (v === "coach") { coach(); cost(); }
+}
+function status() { const f = $("feed"); f.classList.toggle("live", live); f.lastChild.textContent = live ? "Live, updated " + new Date(lastOk).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Saved prices from " + stamp(DATA.at); }
+async function refresh() {
+  try {
+    const from = market.BTC.t.at(-1), raw = {}, base = "https://data-api.binance.vision/api/v3/klines?interval=4h&limit=1000&symbol=";
+    await Promise.all(COINS.map(async c => { raw[c] = []; for (let s = from; ;) { const r = await fetch(`${base}${c}USDT&startTime=${s}`); if (!r.ok) throw 0; const j = await r.json(); raw[c].push(...j.map(x => [x[0], +x[1], +x[2], +x[3], +x[4], +x[7]])); if (j.length < 1000) return; s = j.at(-1)[0] + 1; } }));
+    market = extend(market, raw); compute(); live = true; lastOk = Date.now(); status(); if (!$("dlg").open) draw();
+  } catch { live = false; status(); }
+}
+for (const k of ["win", "set", "fee", "sort"]) { $(k).value = save[k]; $(k).onchange = e => { save[k] = e.target.value; keep(); draw(); }; }
+$("q").oninput = cards; $("amt").value = save.amt; $("amt").oninput = e => { save.amt = e.target.value; keep(); cost(); }; $("tokf").onsubmit = token;
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (e.target === $("dlg")) return $("dlg").close(); if (!t) return; const d = t.dataset;
+  if (t.id === "dx") $("dlg").close(); else if (d.b) open(d.b); else if (d.dc) open(shown[0], d.dc);
+  else if (d.s) { save.stars = save.stars.includes(d.s) ? save.stars.filter(x => x !== d.s) : [...save.stars, d.s]; keep(); cards(); } else if (d.f !== undefined) { save.fam = d.f; keep(); fams(); cards(); } else if (d.c) { save.coin = d.c; keep(); coach(); }
+});
+addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
+let wide = innerWidth, timer; addEventListener("resize", () => { if (innerWidth === wide) return; wide = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 150); });
+compute(); status(); draw(); refresh(); setInterval(() => document.hidden || refresh(), 60e3); document.addEventListener("visibilitychange", () => document.hidden || refresh());
+}
+</script></body></html>

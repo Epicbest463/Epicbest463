@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import e from "./engine.mjs";
+const H = 4 * 3600e3; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+function fake(n, end = e.START) {
+  return Object.fromEntries(e.COINS.map(c => { let p = 100; return [c, Array.from({ length: n }, (_, i) => { const o = p; p *= Math.exp((rnd() - .5) * (rnd() < .04 ? .4 : .06)); return [end - (n - i) * H, o, Math.max(o, p) * (1 + rnd() * rnd() * .06), Math.min(o, p) * (1 - rnd() * rnd() * .06), p, 1e6 * (.2 + rnd() * (rnd() < .05 ? 8 : 1))]; })]; }));
+}
+const raw = fake(1500), m = e.align(raw), get = e.signals(m);
+test("there are exactly 50 different bots", () => { assert.equal(e.BOTS.length, 50); assert.equal(new Set(e.BOTS.map(b => b.id)).size, 50); assert.equal(new Set(e.BOTS.map(b => b.icon)).size, 50); for (const b of e.BOTS) assert.ok(e.FAMILIES.includes(b.family)); });
+test("every bot gives a clean 0..1 answer and actually trades", () => {
+  for (const b of e.BOTS) { let moved = 0; for (const c of e.COINS) { const s = get(b.id, c); assert.equal(s.length, 1500); s.forEach((v, i) => { assert.ok(v >= 0 && v <= 1, b.id); if (i && v !== s[i - 1]) moved++; }); } if (!["dca", "hold"].includes(b.id)) assert.ok(moved > 0 || b.id === "miser", b.id + " never trades"); }
+});
+test("no bot peeks at the future", () => {
+  for (const cut of [900, 1203]) { const g = e.signals(e.align(Object.fromEntries(e.COINS.map(c => [c, raw[c].slice(0, cut)])))); for (const b of e.BOTS) for (const c of e.COINS) assert.deepEqual([...g(b.id, c)], [...get(b.id, c).slice(0, cut)], b.id); }
+});
+test("fees match the published tiers", () => { const f = e.FEES.fomo; assert.equal(f(4), .1); assert.equal(f(20), .4); assert.equal(f(50), .95); assert.equal(f(1000), 5); });
+const flat = { n: 20, t: [], o: Array(20).fill(1), c: Array(20).fill(1) };
+test("a flat price loses exactly the costs, and holding cash loses nothing", () => {
+  const s = Array(20).fill(0); s[2] = s[3] = 1; const r = e.account(flat, s, "DOGE", 0, 20, "fomo");
+  const q = (50 - .95) / 1.003, g = q * .997; assert.ok(Math.abs(r.net - (g - .95)) < 1e-9 || Math.abs(r.net - (g * .98)) < 1e-9, r.net); assert.equal(r.done, 1); assert.equal(r.wins, 0);
+  assert.equal(e.account(flat, Array(20).fill(0), "DOGE", 0, 20, "fomo").net, 50);
+});
+test("trades fill at the next candle's open, never the signal candle", () => { const b = { n: 5, t: [], o: [1, 1, 1, 2, 2], c: [1, 1, 2, 2, 2] }, r = e.account(b, [0, 0, 1, 1, 1], "BTC", 0, 5, "none"); assert.deepEqual(r.marks, [[3, 1, 2]]); assert.equal(r.net, 50); });
+test("new candles extend the data to the same result as loading it all", () => {
+  const x = e.extend(e.align(Object.fromEntries(e.COINS.map(c => [c, raw[c].slice(0, 1400)]))), Object.fromEntries(e.COINS.map(c => [c, raw[c].slice(1399)])));
+  for (const c of e.COINS) assert.deepEqual(x[c], m[c]);
+});
+test("passing needs all four past checks plus 8 weeks of live practice", () => {
+  const r = (p, q, l, d = 20) => ({ past: { net: p }, recent: { net: q }, live: { net: l, done: d } }), h = r(20, 40, 45), bar = { past: 36, recent: 49 };
+  assert.equal(e.judge(r(60, 55, 60), h, bar, 3).status, "trial"); assert.equal(e.judge(r(60, 55, 60), h, bar, 60).status, "passed"); assert.equal(e.judge(r(60, 55, 60, 2), h, bar, 60).status, "trial");
+  assert.equal(e.judge(r(60, 55, 48), h, bar, 60).status, "failed"); assert.equal(e.judge(r(60, 48, 60), h, bar, 60).status, "failed");
+});
