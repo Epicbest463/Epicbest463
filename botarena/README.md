@@ -126,7 +126,7 @@ holding time passed, and none of the 50 that hold 12 hours or less. The rules we
 
 ## Pages
 
-Today, Bot Lab, 30-Day Race, Battles, Strategies, Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100
+Dashboard (#today), Discovery (#lab), 30-Day Race, Battles, Leaderboard (#strategies), Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100
 Test and 1,000 Test pages became one Strategies page, and the daily 100, weekly five, Grand Strategy, 1st places, profit
 calendar, chart reader, fee calculator and list of new coins were removed. The 100 past tests are no longer shown.
 Losing strategies stay on the site: hiding them would make the winners look better than they are.
