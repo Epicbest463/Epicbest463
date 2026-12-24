@@ -82,6 +82,14 @@ The three finalists are stored in `lab.json`. Without its 3 best days, each one 
 survivors, so this is a clue and not proof. `build.mjs` replays their live trades from 2026-12-25 00:00 UTC. Never rerun
 `lab.mjs` after that date or change `lab.js`: it would swap the finalists.
 
+## The Crash Test
+
+`node history.mjs <folder>` downloads 4-hour candles since 2019 for every USDT coin on Binance, delisted ones included (about 6
+minutes, 200 MB, keep it out of the repo). `node crash.mjs <folder>` then runs 19 crash-buying bots on 594 coins, 203 of them
+delisted, and writes `crash.json`. Result: 18 of 19 beat random buys of the same coins, but none is clearly above zero after
+fees, and one $100 pot trading one coin at a time went broke with all 19. Coins that crash while Bitcoin is calm keep falling
+(Lonely Crash, -$6.60 per trade). Slow Bleed (+$1.89) and Market Crash (+$1.75) trade live (`CRASH_LIVE` in `lab.js`).
+
 `duel.js` holds the challengers (Calm Bot, Wild Bot, Team of Four, the finalists), the bet sizes and the risk meter.
 `node notes.mjs` reruns the team, calm or wild, and bet size experiments and writes `notes.json`.
 

@@ -105,3 +105,7 @@ test("smaller bets leave the rest of the pot as cash, and the risk numbers add u
   const k = e.risk([{ net: 90, curve: [100, 120, 60, 90], trail: [{ from: 100, to: 95 }, { from: 95, to: 90 }], open: null }, { net: 98, curve: [100, 98], trail: [{ from: 100, to: 98 }], open: null }]);
   assert.equal(k.fall, .5); assert.equal(k.streak, 3); assert.equal(k.worst, 90); assert.deepEqual(k.low, [98, 60]);
 });
+test("crash bots: Bitcoin filter sees only the past, and live specs use known parts", () => {
+  const b = { n: 10, c: [100, 100, 100, 100, 100, 100, 92, 94, 100, 80] }; assert.deepEqual([...e.labFilter("btcfell7", b, b, null)], [0, 0, 0, 0, 0, 0, 1, 0, 0, 1]);
+  for (const s of e.CRASH_LIVE) { assert.ok(["drop"].includes(s.entry[0])); assert.match(e.labText(s), /^Buys after a drop of more than/); }
+});

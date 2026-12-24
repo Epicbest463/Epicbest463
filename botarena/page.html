@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <title>Bot arena</title>
-<meta name="claude:search" content="A paper trading arena where 100 strategies trade fake $100 accounts on 8 crypto coins. Compare methods on a race chart and bot cards, track an 8-week live practice test, trade a fake $50 of your own, and get a plain-English read of a coin's chart. Yellow and black dashboard with colorful bot icons; a trading strategy leaderboard and backtester.">
+<meta name="claude:search" content="A paper trading arena where 100 strategies trade fake $100 accounts on 8 crypto coins. Compare methods on a race chart and bot cards, track an 8-week live practice test, watch 10,000 bots get knocked out in the Bot Lab, and practice with a fake $100 of your own. Yellow and black dashboard with colorful bot icons; a trading strategy leaderboard and backtester.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f1f3f4);--dim:light-dark(#56606a,#a3adb6);--line:light-dark(#dde1e4,#2c343b);--panel:light-dark(#f4f5f5,#1a2026);--slab:#ffd84a;--on:#101418;--hot:light-dark(#257de0,#338ced);--ghost:light-dark(#c5cbd0,#3c464f);--good:light-dark(#007a17,#3ccb52);--bad:light-dark(#c42b2c,#ff8182);
@@ -64,6 +64,24 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
 .risk{height:14px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}.risk i{display:block;height:100%;border-radius:5px}.exp{padding:16px 0;border-top:1px solid var(--line);max-width:70ch}.exp p{margin-top:6px}.jr li{align-items:flex-start}.jr li>span{min-width:0;flex:1;max-width:75ch}.jr time{flex:none;font-size:14px}
 @media (max-width:640px){.jr li{flex-direction:column;gap:4px}}
 @media (max-width:640px){.cb .duo{grid-column:1/-1;grid-row:2}}
+#tabs,#sheet{display:none}
+@media (max-width:640px){
+ .top nav{display:none}.top{margin-bottom:18px;flex-wrap:nowrap}header{padding-block:calc(12px + env(safe-area-inset-top)) 22px}
+ #tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+ #tabs a,#tabs button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;gap:2px;padding:6px 0;min-height:52px;font-size:13px;font-weight:700;color:var(--dim);border-radius:12px;-webkit-tap-highlight-color:transparent}
+ #tabs .on{background:var(--slab);color:var(--on)}#tabs :focus-visible{outline:3px solid var(--hot)}
+ #sheet:not([hidden]){display:block;position:fixed;inset:0;z-index:6}#sheet .shade{position:absolute;inset:0;background:#101418b0}
+ #sheet .box{position:absolute;inset:auto 0 0;background:var(--bg);border-radius:20px 20px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom))}
+ #sheet a{display:flex;gap:14px;align-items:center;padding:12px 4px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}#sheet a:last-child{border:0}#sheet small{display:block;color:var(--dim);font-size:14px}
+ footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ h2{font-size:23px}main section{padding-bottom:36px}
+ .run{grid-template-columns:1fr 1fr;gap:10px 18px;border-top:1px solid var(--line);padding:14px 0}.run>.who{grid-column:1/-1}.run>div:empty{display:none}.run .open,.run .who a{display:inline-block;padding:6px 0}
+ .phone0{display:none}.cmp td,.cmp th{white-space:normal;padding:10px 5px}.cmp td:first-child{max-width:40vw}.cmp .open{padding:9px 0}
+ .chips.slide{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.chips.slide button{flex:none}
+ dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:92dvh;padding:18px 16px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}.x{position:sticky;top:0;z-index:2}
+ footer a{display:inline-block;padding:10px 0}
+}
+.yr{display:grid;grid-template-columns:44px 1fr 70px;gap:10px;align-items:center;padding:4px 0;font-size:15px}.yr i{display:block;height:12px;border-radius:4px}.yr b{text-align:right}
 </style></head><body>
 <header class="band">
  <div class="top"><div class="logo"><svg class="i"><use href="#i-bot"/></svg>Bot arena</div>
@@ -75,7 +93,7 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
 <section id="strategies" class="band" hidden style="padding-top:26px">
  <h2>All 100, ranked</h2><p class="note" style="margin-top:6px" id="snote"></p>
  <div class="tools"><label>Find one<input id="q" type="search" placeholder="Turtle, crash, dip"></label><label>Show<select id="show"></select></label><label>Sort by<select id="sort"><option value="k">1,000 tests</option><option value="race">Past 30-day rounds</option><option value="live">Live money</option><option value="quick">Shortest trades</option><option value="safe">Smallest worst drop</option></select></label></div>
- <div class="scroll"><table class="cmp"><thead><tr><th>Strategy</th><th>1,000 tests</th><th>Past 30-day rounds</th><th>Live now</th><th>Usual trade</th><th>Worst drop</th></tr></thead><tbody id="list"></tbody></table></div><div id="listmore"></div>
+ <div class="scroll"><table class="cmp"><thead><tr><th>Strategy</th><th>1,000 tests</th><th class="phone0">Past 30-day rounds</th><th>Live now</th><th class="phone0">Usual trade</th><th>Worst drop</th></tr></thead><tbody id="list"></tbody></table></div><div id="listmore"></div>
  <div id="costs"></div>
 </section>
 <section id="month" class="band" hidden style="padding-top:26px">
@@ -84,17 +102,22 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
  <div class="chart" id="mchart" style="margin-top:14px"></div><p class="note" id="mchartnote" style="margin-top:10px"></p>
  <h2 style="margin-top:44px" id="mlisthead"></h2><p class="note" style="margin:6px 0 12px">Press a strategy to follow its money from trade to trade.</p><div id="mlist"></div><div id="mlistmore"></div>
  <h2 style="margin-top:44px">Do winners keep winning?</h2><p id="mnext" style="margin-top:8px;max-width:70ch"></p>
- <h2 style="margin-top:44px">Best over 24 past rounds</h2><p class="note" id="mformnote" style="margin-top:6px"></p><div class="scroll" style="margin-top:12px"><table class="cmp"><thead><tr><th>Strategy</th><th>Average ending</th><th>Rounds with profit</th><th>1st places</th><th>Best</th><th>Worst</th></tr></thead><tbody id="mform"></tbody></table></div><div id="mformmore"></div>
+ <h2 style="margin-top:44px">Best over 24 past rounds</h2><p class="note" id="mformnote" style="margin-top:6px"></p><div class="scroll" style="margin-top:12px"><table class="cmp"><thead><tr><th>Strategy</th><th>Average ending</th><th>Rounds with profit</th><th class="phone0">1st places</th><th class="phone0">Best</th><th class="phone0">Worst</th></tr></thead><tbody id="mform"></tbody></table></div><div id="mformmore"></div>
 </section>
-<section id="lab" class="band" hidden style="padding-top:26px">
+<section id="lab" class="band" hidden style="padding-top:12px">
+ <div class="chips slide" id="labtabs"></div>
+ <div data-lab="crash"><h2>Is buying crashes the method?</h2><div id="crsay" style="max-width:70ch"></div>
+ <h2 style="margin-top:44px">19 ways to buy a crash</h2><p class="note" id="crnote" style="margin:6px 0 12px"></p><div id="crlist"></div><div id="crlistmore"></div>
+ <h2 style="margin-top:44px">The best two go live</h2><p class="note" style="margin-top:6px">Slow Bleed and Market Crash did best of the new ones. They now trade new prices with fake money, next to the finalists of the 10,000 bots.</p><ul class="log" id="crlive"></ul></div>
+ <div data-lab="knock" hidden>
  <h2>The knockout</h2><p class="note" id="labnote" style="margin-top:6px"></p><div id="labfun"></div><p id="labluck" style="margin-top:14px;max-width:70ch"></p>
  <h2 style="margin-top:44px">The finalists</h2><p class="note" style="margin-top:6px">Now they trade live, on new prices nobody has seen, with a fake $100 per trade on about 100 coins. This is the round that counts. It needs at least 30 finished trades.</p><div id="labfin"></div>
  <h2 style="margin-top:44px">Trying to break them</h2><p class="note" style="margin-top:6px">Average profit per $100 trade, after fees. A bot ready for real life should stay green in every column.</p><div class="scroll" style="margin-top:12px"><table class="cmp"><thead><tr><th>Bot</th><th>Round 1</th><th>Round 2</th><th>Round 3</th><th>Bought 4 hours late</th><th>Without its 3 best days</th></tr></thead><tbody id="labtest"></tbody></table></div><p id="labsay" style="margin-top:14px;max-width:70ch"></p>
- <h2 style="margin-top:44px">Other experiments</h2><div id="labex" style="margin-top:12px"></div>
+ </div><div data-lab="other" hidden><h2>Teams, moods and bet sizes</h2><div id="labex" style="margin-top:12px"></div></div>
 </section>
 <section id="battles" class="band" hidden style="padding-top:26px">
  <h2>Pick two bots</h2><p class="note" style="margin-top:6px">Same 8 coins, same prices, one fake $100 each, all of it traded again and again.</p>
- <div class="chips" id="bpre" style="margin-bottom:0"></div>
+ <div class="chips slide" id="bpre" style="margin-bottom:0"></div>
  <div class="tools" style="padding-bottom:4px"><label>First bot<select id="ba"></select></label><label>Second bot<select id="bb"></select></label><label>Round<select id="br"></select></label></div>
  <div class="chart" id="bchart" style="margin-top:14px"></div>
  <h2 style="margin-top:44px">Who is better over 24 rounds</h2><div class="scroll" style="margin-top:12px"><table class="cmp"><thead id="bhead"></thead><tbody id="bscore"></tbody></table></div><p class="note" id="bfair" style="margin-top:12px"></p>
@@ -107,7 +130,7 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
  <h2 style="margin-top:44px">Check any coin</h2><p class="note" style="margin-top:6px">Paste a coin's address, or type its name. This looks up its size, age and chart, and points out danger signs.</p><form id="tokf" style="max-width:560px"><input id="tok" placeholder="Coin address or name" aria-label="Coin address or name" autocomplete="off"><button>Check coin</button></form><div id="tokout" aria-live="polite" style="max-width:560px"></div>
 </section>
 <section id="today" class="band" hidden style="padding-top:26px">
- <h2>Still in the running</h2><p class="note" style="margin-top:6px">The best candidates we have. Crash Catcher is the only one of our 60 first bots that passed every test on old prices. The other three won the Bot Lab, out of 10,000 bots. Now they all have to make money on new prices.</p><div id="trial"></div><p class="note" id="plannote" style="margin-top:10px"></p><ul class="log" id="plans"></ul>
+ <h2>Still in the running</h2><p class="note" style="margin-top:6px">The best candidates we have. Crash Catcher is the only one of our 60 first bots that passed every test on old prices. The other three won the Bot Lab, out of 10,000 bots. But all four buy crashes, and that did badly in the bigger <a href="#lab">Crash Test</a>. New prices will decide.</p><div id="trial"></div><p class="note" id="plannote" style="margin-top:10px"></p><ul class="log" id="plans"></ul>
  <h2 style="margin-top:44px" id="tracehead"></h2><p class="note" id="tracenote" style="margin-top:6px"></p><ul class="log" id="trace"></ul><p style="margin-top:14px"><a href="#month" class="btn">Open the race</a></p>
  <h2 style="margin-top:44px">Bot journal</h2><p class="note" id="jnote" style="margin-top:6px"></p><div class="tools" style="padding-bottom:4px"><label>Show<select id="jbot"></select></label></div><ul class="log jr" id="journal"></ul><div id="journalmore"></div>
  <h2 style="margin-top:44px">What we know so far</h2><div id="known" style="margin-top:12px"></div>
@@ -137,6 +160,8 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
 <p style="margin-top:14px;max-width:70ch"><b>What they teach us:</b> the people running Alpha Arena said its AIs traded too much, and fees ate their small wins. Our bots have the same problem. Two weeks is also too short to prove anything, which is why ours need 8.</p>
 <p class="note" style="margin-top:10px">Sources: <a href="https://www.unionleader.com/news/business/ai-bots-auditioning-for-wall-street-trading-are-mostly-losing/article_47ea31e4-e4b3-4c68-814a-1dee364fb9a2.html" target="_blank" rel="noopener">Bloomberg story in the Union Leader</a>, <a href="https://benzinga.com/crypto/cryptocurrency/25/11/48651974/chatgpt-lost-63-trying-to-trade-crypto-but-one-china-ai-made-a-healthy-profit" target="_blank" rel="noopener">Benzinga</a>, <a href="https://tradingagentstack.com/alpha-arena-results/" target="_blank" rel="noopener">TradingAgentStack</a>, <a href="https://arxiv.org/abs/2512.10971" target="_blank" rel="noopener">AI-Trader paper</a>. Read on December 24, 2026 through search summaries, not the full pages.</p></section>
 </main>
+<div id="tabs" role="navigation" aria-label="Main pages"><a href="#today"><svg class="i" aria-hidden="true"><use href="#i-sunrise"/></svg><span>Today</span></a><a href="#lab"><svg class="i" aria-hidden="true"><use href="#i-telescope"/></svg><span>Lab</span></a><a href="#month"><svg class="i" aria-hidden="true"><use href="#i-calendar-check"/></svg><span>Race</span></a><a href="#battles"><svg class="i" aria-hidden="true"><use href="#i-git-compare"/></svg><span>Battles</span></a><button data-sheet="1" aria-label="More pages"><svg class="i" aria-hidden="true"><use href="#i-ellipsis"/></svg><span>More</span></button></div>
+<div id="sheet" hidden><div class="shade" data-sheet="0"></div><div class="box" role="dialog" aria-label="More pages"><a href="#strategies"><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg><span><b>Strategies</b><small>All 100, ranked</small></span></a><a href="#memes"><svg class="i" aria-hidden="true"><use href="#i-coins"/></svg><span><b>Meme coins</b><small>Against normal trading</small></span></a><a href="#learn"><svg class="i" aria-hidden="true"><use href="#i-graduation-cap"/></svg><span><b>Learn</b><small>A lesson for every method</small></span></a><a href="#practice"><svg class="i" aria-hidden="true"><use href="#i-hand-coins"/></svg><span><b>Practice</b><small>Trade your own fake $100</small></span></a><a href="#how"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><b>How it works</b><small>Rules, fees and other AI contests</small></span></a></div></div>
 <footer class="band"><a href="#how" style="color:inherit;font-weight:800">How it works</a><br>Practice only. This site cannot place real orders, and nothing here is financial advice. Prices: Binance public data, in USDT. Icons: Lucide (ISC license).</footer>
 <dialog id="dlg" aria-labelledby="dname"></dialog>
 <!--ICONS-->
@@ -241,15 +266,15 @@ function strategies() {
   $("snote").textContent = `Every number starts from a fake $100, after small-trade fees. The 1,000 tests are the best proof: one coin for 30 days, 1,000 times, on ${THOUSAND.coins} coins. Some end near $100 only because they rarely trade. Press a strategy for its full story.`;
   $("show").innerHTML = [["", "All 100"], ...FAMILIES.filter(f => f !== "Yardsticks").map(f => [f, f])].map(([k, n]) => `<option value="${k}">${n}</option>`).join(""); $("show").value = save.show; $("sort").value = save.sort;
   const by = { k: (a, b) => R[b.id].avg - R[a.id].avg, race: (a, b) => F[b.id].avg - F[a.id].avg, live: (a, b) => liveOf(b.id) - liveOf(a.id) || R[b.id].avg - R[a.id].avg, quick: (a, b) => hold(a.id) - hold(b.id), safe: (a, b) => riskOf(a.id).fall - riskOf(b.id).fall }[save.sort], l = HUNDRED.filter(b => (!save.show || b.family === save.show) && (b.name + b.about + b.family).toLowerCase().includes(q)).sort(by);
-  const cell = v => `<td class="${tone(Math.round((v - 100) * 100))}">${usd(v)}</td>`;
-  $("list").innerHTML = cutTo("list", l, 15).map(b => `<tr><td><button class="open" data-b="${b.id}">${esc(b.name)}</button></td>${cell(100 + R[b.id].avg)}${cell(F[b.id].avg)}${cell(liveOf(b.id))}<td>${habits(b.id).hold === null ? "Rarely sells" : long(habits(b.id).hold)}</td><td>−${Math.round(riskOf(b.id).fall * 100)}%</td></tr>`).join("") || `<tr><td colspan="6">No strategy matches that search.</td></tr>`;
+  const cell = (v, k = "") => `<td class="${k} ${tone(Math.round((v - 100) * 100))}">${usd(v)}</td>`;
+  $("list").innerHTML = cutTo("list", l, 15).map(b => `<tr><td><button class="open" data-b="${b.id}">${esc(b.name)}</button></td>${cell(100 + R[b.id].avg)}${cell(F[b.id].avg, "phone0")}${cell(liveOf(b.id))}<td class="phone0">${habits(b.id).hold === null ? "Rarely sells" : long(habits(b.id).hold)}</td><td>−${Math.round(riskOf(b.id).fall * 100)}%</td></tr>`).join("") || `<tr><td colspan="6">No strategy matches that search.</td></tr>`;
   costs();
 }
 function info(id) {
   const b = bot(id), r = THOUSAND.res[id], f = form().bots.find(x => x.b.id === id), h = habits(id), s = board().st[id], x = board(), q = x.res[id], H = x.res.hold;
   const text = q && [`Made money in the 18-month past test: ${usd(q.past.net)} from $100`, `Made money in the last 6 months: ${usd(q.recent.net)}`, `Beat holding in both (${usd(H.past.net)} and ${usd(H.recent.net)})`, `Beat the luckiest random bot in both (${usd(x.bar.past)} and ${usd(x.bar.recent)})`, `8 weeks and ${TRIAL_TRADES} trades of live practice: day ${Math.min(TRIAL_DAYS, Math.floor(daysIn()))}, ${q.live.done} trades, ${usd(q.live.net)}`];
   $("dlg").innerHTML = `<button class="x" id="dx" aria-label="Close">${ico("x")}</button><div class="who">${tile(b)}<div><h2 id="dname">${esc(b.name)}</h2>${maker(b)}</div></div><p style="margin-top:12px">${esc(b.about)}</p>
-  ${id === "crash" ? `<p class="note" style="margin-top:10px"><b>Be careful with this one.</b> Its 60 past trades came from only about 25 different days. Changing its 15% trigger to 12%, or buying 4 hours late, turned the profit into a loss. It may be luck.</p>` : ""}
+  ${id === "crash" ? `<p class="note" style="margin-top:10px"><b>Be careful with this one.</b> Its 60 past trades came from only about 25 different days. Changing its 15% trigger to 12%, or buying 4 hours late, turned the profit into a loss. And in the bigger Crash Test, with coins that died, it lost ${usd(-CRASH.res.find(q => q.id === "catcher").avg)} per $100 trade.</p>` : ""}
   ${LESSONS[id] ? `<button class="go" data-learn="${id}" style="margin-top:14px">Teach me this method</button>` : ""}
   <h3 style="margin-top:20px">What $100 became</h3><dl class="facts" style="margin:8px 0 18px">${rows([["1,000 tests, average", usd(100 + r.avg)], ["Tests that made money", `${r.won} of the ${1000 - r.sat} where it traded`], ["Past 30-day rounds, average", usd(f.avg)], ["Rounds that made money", `${f.up} of ${RACE_ROUNDS}`], ["Live so far", usd(liveOf(id))]])}</dl>${extreme(r, "1,000", a => a)}
   ${h.n ? `<h3>How it trades</h3><dl class="facts" style="margin:8px 0 4px">${rows([["Usual trade length", long(h.hold)], ["Average win", h.won ? usd(h.aw) : "No wins"], ["Average loss", h.n > h.won ? "−" + usd(h.al) : "No losses"], ["6 months, after costs", usd(h.net)], ["6 months, without costs", usd(h.raw)]])}</dl>${h.need ? `<p class="note" style="margin-bottom:18px">With wins and losses this size, it has to win about ${Math.round(h.need * 100)}% of its trades to break even. It won ${Math.round(h.won / h.n * 100)}%.</p>` : ""}` : ""}
@@ -276,7 +301,7 @@ function today() {
   $("tracenote").textContent = `${run ? "" : `The first live round starts ${stamp(RACE_FROM)}. `}Each strategy trades one $100 pot again and again. ${w ? "" : "Nobody is above $100. "}Just holding has ${usd(x.hold.net)}.`;
   $("trace").innerHTML = (w ? x.rows.filter(q => q.net > 100 + 1e-9).slice(0, 3) : []).map((q, i) => `<li style="position:relative"><b style="width:1.6em">${i + 1}</b>${tile(q.b)}<button class="open" style="font-size:15px" data-b="${q.b.id}">${esc(q.b.name)}</button><time style="font-size:16px;font-weight:800"><span class="good">${usd(q.net)}</span></time></li>`).join("");
   const F = form(), N = F.next, G = groups().G, mr = memeRace(), good = HUNDRED.filter(b => proven(R[b.id])).length, top = [...HUNDRED].sort((a, b) => R[b.id].avg - R[a.id].avg)[0], fact = (href, a, b) => `<a class="jump" href="#${href}"><b>${a}</b><span>${b}</span></a>`;
-  $("known").innerHTML = fact("lab", "Buying crashes is the best clue so far.", `Of ${LAB.made.toLocaleString("en-US")} bots, ${LAB.left[0][2]} survived the Lab, against ${LAB.left[1][2]} of the random ones. Every survivor buys after a big drop.`)
+  $("known").innerHTML = fact("lab", CRASH.res.some(q => q.lo > 0) ? "Buying crashes may work." : "Buying crashes isn't enough.", `It looked like our best idea. Then we tested ${CRASH.res.length} crash bots on ${CRASH.coins} coins, dead ones included. ${CRASH.res.filter(q => q.broke).length} of ${CRASH.res.length} went broke trading one $100.`)
     + fact("strategies", good ? `${good} of 100 strategies made money in the long test.` : "No strategy makes money yet.", `We ran 1,000 tests on each of 100. The best, ${esc(top.name)}, ${R[top.id].avg < 0 ? "still lost" : "made"} ${usd(Math.abs(R[top.id].avg))} per $100.`)
     + fact("strategies", "Quick trades lose the most.", `Bots that sell within a day turned $100 into ${usd(G[0].net)} in 6 months. Bots that hold over a week kept ${usd(G.at(-1).net)}. Costs are why.`)
     + fact("month", "Last month's winner usually loses.", `Of ${N.length} past winners, only ${N.filter(q => q.then > 100).length} made money the next month.`)
@@ -327,7 +352,31 @@ function meter(id) {
   return `<h3 style="margin-top:18px">Risk meter: ${["low", "medium", "high"][lv]}</h3><div class="risk" role="img" aria-label="Worst drop ${p} percent"><i style="width:${Math.max(2, p)}%;background:var(--${["good", "f3", "bad"][lv]})"></i></div><dl class="facts" style="margin:8px 0 12px">${rows([["Worst drop in one 30-day round", `${usd(r.from)} fell to ${usd(r.to)}`], ["Most losing trades in a row", String(r.streak)], ["Worst ending for $100", usd(r.worst)]])}</dl><p><b>When would you quit?</b> If your $100 fell to:</p><div id="quit" data-of="${id}">${quitBox(id)}</div>`;
 }
 const plus = v => `${v < 0 ? "−" : "+"}${usd(Math.abs(v))}`;
+const LTAB = { crash: "Crash Test", knock: "10,000 bots", other: "Experiments" };
+function crashTest() {
+  const X = CRASH, R = [...X.res].sort((a, b) => b.avg - a.avg), years = Math.round((X.to - X.from) / 31557600000), sure = R.filter(q => q.lo > 0), beat = R.filter(q => q.avg > q.rnd).length, broke = R.filter(q => q.broke).length, by = id => R.find(q => q.id === id), mid = l => [...l].sort((a, b) => a - b)[l.length >> 1], A = by("alone"), M = by("market"), C = by("catcher");
+  $("title").textContent = sure.length ? `${sure.length} crash ${sure.length > 1 ? "bots hold" : "bot holds"} up in the big test` : "Buying crashes isn't the method yet";
+  $("keys").innerHTML = [[`${sure.length} of ${R.length}`, "crash bots clearly made money"], [String(X.coins), `coins, and ${X.dead} of them were delisted`], [`${years} years`, "of prices, back to 2019"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
+  $("crsay").innerHTML = `<p style="margin-top:10px"><b>${sure.length ? "Partly." : "Not on its own."}</b> This is the hardest test so far. It uses the coins Binance has listed since 2019, including ones that died, like LUNA.</p>` + [
+    ["The bounce is real.", `${beat} of ${R.length} crash bots did better than buying the same coins at a random moment.`],
+    ["Costs eat most of it.", `Without costs, the bot in the middle made ${plus(mid(R.map(q => q.free)))} per $100 trade. After fees and price slip it was ${plus(mid(R.map(q => q.avg)))}.`],
+    ["One $100 pot went broke, every time.", `${broke} of ${R.length} bots fell below $5 when they traded one coin at a time. The big bounces come on a few days when everything crashes together, and one pot can't be in every coin.${R.every(q => q.oneFree < 0) ? " Even with zero costs, every one of them lost money this way." : ""}`],
+    ["Never buy a coin that crashes alone.", `If Bitcoin was calm and one coin fell 20%, buying it lost ${usd(-A.avg)} per $100. If Bitcoin crashed too, it made ${plus(M.avg)}.`],
+    ["Our old favorite failed.", `Crash Catcher made ${C.n.toLocaleString("en-US")} trades here and averaged ${plus(C.avg)}. It looked good before because we had only tested it on 8 popular coins.`],
+  ].map(([a, b]) => `<div class="exp"><h3>${a}</h3><p>${b}</p></div>`).join("");
+  $("crnote").textContent = "Average profit per fake $100 trade, after fees. Press a bot to see its worst trade first.";
+  $("crlist").innerHTML = cutTo("crlist", R, 8).map((q, i) => { const Y = Object.entries(q.years), m = Math.max(...Y.map(([, v]) => Math.abs(v[1])));
+    return `<details class="row"><summary><span class="note">${i + 1}</span><span class="tile" style="background:var(--${q.old ? "f2" : "f6"})">${ico(q.old ? "umbrella" : "sparkles")}</span><span class="nm"><b>${esc(q.name)}</b><small class="note" style="font-size:13px">${q.old ? "From before" : "New"}</small></span><span class="n">${q.n.toLocaleString("en-US")}<small>trades</small></span><span class="n av">${plus(q.rnd)}<small>random buys</small></span><span class="n ${tone(q.avg)}">${plus(q.avg)}<small>per trade</small></span></summary><div class="more"><p>${esc(q.text)}</p>
+    <dl class="facts" style="margin:12px 0">${rows([["Worst trade", `${plus(q.worst.pl)} on ${q.worst.c}, ${day(q.worst.t)}`], ["Best trade", `${plus(q.best.pl)} on ${q.best.c}, ${day(q.best.t)}`], ["Trades that won", `${Math.round(q.won / q.n * 100)}%`], ["Same coins, random moment", plus(q.rnd)], ["Without any costs", plus(q.free)], ["Bought 4 hours late", plus(q.late)], ["Before 2025, prices we never used", plus(q.unseen)], ["Coins that were delisted", plus(q.dead)], ["One $100 pot", q.broke ? `broke after ${q.taken} trades, ${day(q.broke)}` : `ended at ${usd(q.pot)}`]])}</dl>
+    <p>${q.lo > 0 ? "Even with bad luck, the average stays above zero." : q.hi < 0 ? "Even with good luck, the average stays below zero." : `With other luck, the average could be anywhere from ${plus(q.lo)} to ${plus(q.hi)}. That includes losing money, so it isn't proof.`}</p>
+    <h3 style="margin-top:16px">Year by year</h3>${Y.map(([y, [n, v]]) => `<div class="yr"><span>${y}</span><div><i style="width:${Math.abs(v) / m * 100}%;background:var(--${v < 0 ? "bad" : "good"})"></i></div><b class="${tone(v)}">${plus(v)}</b></div>`).join("")}</div></details>`; }).join("");
+  $("crlive").innerHTML = CRASH_LIVE.map((q, i) => { const T = LAB.live.t[LAB.final.length + i] || [], D = T.filter(x => !x.open), p = D.length ? total(D.map(x => x.pl)) / D.length : null; return `<li><span><b>${q.name}</b><br><span class="note">${D.length} of 30 live trades finished${T.length > D.length ? `, ${T.length - D.length} open` : ""}</span></span><time style="font-size:15px"><b class="${tone(p || 0)}">${p === null ? "No trades yet" : plus(p) + " per trade"}</b></time></li>`; }).join("");
+}
 function lab() {
+  const at = LTAB[save.lab] ? save.lab : "crash"; $("labtabs").innerHTML = Object.entries(LTAB).map(([k, n]) => `<button data-ltab="${k}" aria-pressed="${k === at}">${n}</button>`).join(""); document.querySelectorAll("[data-lab]").forEach(q => q.hidden = q.dataset.lab !== at);
+  labKnock(); if (at === "crash") crashTest(); if (at === "other") { $("title").textContent = "What else we tried"; $("keys").innerHTML = ""; }
+}
+function labKnock() {
   const L = LAB, [a, b] = L.left, big = n => n.toLocaleString("en-US"), bars = [["Start", L.made, L.made, "bots made from random parts"], ["Round 1", a[0], b[0], `made money in ${Math.round((L.cuts[0] - L.from) / 2592e6)} months`], ["Round 2", a[1], b[1], "made money again in the next 4"], ["Round 3", a[2], b[2], "and again in the last 4"]], T = L.live.t, done = T.flat().filter(q => !q.open).length;
   $("title").textContent = `${big(L.made)} bots went in. ${a[2]} came out.`;
   $("keys").innerHTML = [[`${a[2]}`, "bots made money in all 3 rounds"], [`${b[2]}`, `of ${big(L.made)} random bots did`], [`${done}`, "live trades finished by the finalists"]].map(([x, y]) => `<div><b>${x}</b><span>${y}</span></div>`).join("");
@@ -336,7 +385,7 @@ function lab() {
   $("labluck").innerHTML = `<b>All ${a[2]} survivors do the same thing: they buy after a big crash.</b> No trend, breakout or volume bot made it. And the 100 best bots of round 1 made ${plus(L.best100[0])} per trade there, then ${plus(L.best100[1])} and ${plus(L.best100[2])} in the next rounds. That's why one great result means so little.`;
   $("labfin").innerHTML = L.final.map((f, i) => { const D = T[i].filter(q => !q.open), O = T[i].filter(q => q.open), p = D.length ? total(D.map(q => q.pl)) / D.length : null, g = gang()[3 + i]; return `<details class="row"><summary><span class="note">${i + 1}</span>${tile(g)}<span class="nm"><b>${esc(f.name)}</b><small>${f.trades} past trades</small></span><span class="n">${D.length}<small>of 30 live</small></span><span class="n av ${tone(f.avg)}">${plus(f.avg)}<small>per past trade</small></span><span class="n ${tone(p || 0)}">${p === null ? "None yet" : plus(p)}<small>per live trade</small></span></summary><div class="more"><p>${esc(labText(f))}</p><dl class="facts" style="margin:12px 0">${rows([["Past trades that won", `${f.won} of ${f.trades}`], ["Different days it bought on", String(f.days)], ["Worst single trade", `−${usd(-f.worst)} of $100`]])}</dl>${T[i].length ? `<ul class="log">${T[i].slice(0, 12).map(q => `<li><span><b>${esc(q.c)}</b> <span class="note">bought ${stamp(q.t)} at ${px(q.at)}${q.open ? ", still open" : ""}</span></span><time><b class="${tone(q.pl)}">${plus(q.pl)}</b></time></li>`).join("")}</ul>` : `<p class="note">No live trades yet. ${Date.now() < RACE_FROM ? `Its live test starts ${stamp(RACE_FROM)}.` : "It waits for a big crash, which can take weeks."}</p>`}<p class="note" style="font-size:14px;margin-top:8px">Live trades checked ${stamp(L.live.at)}, once a day.</p></div></details>`; }).join("");
   const cell = v => `<td class="${tone(v)}">${plus(v)}</td>`; $("labtest").innerHTML = L.final.map(f => `<tr><td><b>${esc(f.name)}</b></td>${f.r.map(q => cell(q.avg)).join("")}${cell(f.late)}${cell(f.no3)}</tr>`).join("");
-  const F = L.final[0]; $("labsay").innerHTML = `<b>${esc(F.name)} looks best, but it isn't ready for real money.</b> Take away its 3 best days and it ${F.no3 < 0 ? "loses" : "still makes"} money, so a few big rebounds made most of the profit. Also, the coins here are ones that are popular today. Coins that crashed and died are missing, and a crash buyer would have lost on those. That makes the past look better than it was.`;
+  const F = L.final[0]; $("labsay").innerHTML = `<b>${esc(F.name)} looks best, but it isn't ready for real money.</b> Take away its 3 best days and it ${F.no3 < 0 ? "loses" : "still makes"} money, so a few big rebounds made most of the profit. Also, the coins here are ones that are popular today. Coins that crashed and died are missing, and a crash buyer would have lost on those. That makes the past look better than it was, and the <b>Crash Test</b> shows it: on ${CRASH.coins} coins and ${Math.round((CRASH.to - CRASH.from) / 31557600000)} years, ${esc(F.name)} averaged only ${plus(CRASH.res.find(q => q.id === "deep").avg)} per trade.`;
   const N = NOTES, t = Object.fromEntries(N.teams.map(q => [q.need, q])), z = N.bets, box = (h, p) => `<div class="exp"><h3>${h}</h3><p>${p}</p></div>`;
   $("labex").innerHTML = box("Does a team of four beat solo bots?", `Only if it's strict. We made 150 random teams that share one $100 pot and vote. If 2 of 4 votes were enough, the team ended at ${usd(t[2].team)}, against ${usd(t[2].solo)} for its members alone. With 3 votes, it was ${usd(t[3].team)} against ${usd(t[3].solo)}. When all 4 had to agree, it was ${usd(t[4].team)} against ${usd(t[4].solo)}, mostly because it rarely traded.`)
     + box("Calm market or wild market?", `Calm. When a strategy could only start trades in calm markets, ${N.calm} of ${N.of} did better, and ${N.wild} did better in wild ones. Both still lost on average. Right now the market is <b>${mood().wild.at(-1) ? "wild" : "calm"}</b>: the 8 coins move about ${(mood().swing.at(-1) * 100).toFixed(1)}% a day, and the normal middle is ${(mood().mid.at(-1) * 100).toFixed(1)}%.`)
@@ -402,7 +451,7 @@ function month() {
   $("mnext").innerHTML = `<b>Usually not.</b> We checked ${N.length} past winners. In the month they won, they ended with ${usd(avg(q => q.won))} on average. In the very next month, the same strategies ended with <b class="${tone(avg(q => q.then) - 100)}">${usd(avg(q => q.then))}</b>, and only ${ok} of ${N.length} made money. So one great month is mostly luck. Look for a strategy that does well round after round.`;
   if (ok > N.length / 2) $("mnext").firstChild.textContent = "Sometimes.";
   $("mformnote").textContent = `${plus ? `${plus} of 100 strategies ended above $100 on average.` : "None of the 100 strategies ended above $100 on average."} Just holding ended with ${usd(F.hold)}. Each round here starts fresh with $100.`;
-  $("mform").innerHTML = cutTo("mform", F.bots, 10).map(q => `<tr><td><button class="open" data-b="${q.b.id}">${esc(q.b.name)}</button></td><td class="${tone(q.avg - 100)}"><b>${usd(q.avg)}</b></td><td>${q.up} of ${RACE_ROUNDS}</td><td>${q.firsts}</td><td>${usd(q.best)}</td><td>${usd(q.worst)}</td></tr>`).join("");
+  $("mform").innerHTML = cutTo("mform", F.bots, 10).map(q => `<tr><td><button class="open" data-b="${q.b.id}">${esc(q.b.name)}</button></td><td class="${tone(q.avg - 100)}"><b>${usd(q.avg)}</b></td><td>${q.up} of ${RACE_ROUNDS}</td><td class="phone0">${q.firsts}</td><td class="phone0">${usd(q.best)}</td><td class="phone0">${usd(q.worst)}</td></tr>`).join("");
 }
 function memeRace() {
   const M = memeStats(MEMES.batches.flatMap(b => b.coins), "h12"), S = memeStats(MEMES.past?.coins || [], "h12"), L = racing().live, days = total(L.map(x => Math.floor((x.z - x.a) / 6)));
@@ -480,6 +529,7 @@ let shown = null;
 const VIEWS = ["today", "lab", "battles", "month", "strategies", "memes", "learn", "practice", "how"], OLD = { arena: "strategies", hundred: "strategies", thousand: "strategies", tracker: "today", coach: "learn", you: "practice" }, TITLES = { learn: "Learn a method, then practice it", practice: "Practice what you learned", how: "How the testing works" }, view = () => { const h = location.hash.slice(1), v = OLD[h] || h; return VIEWS.includes(v) ? v : "today"; };
 function draw() {
   const v = view(); for (const x of VIEWS) $(x).hidden = x !== v; document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.hash === "#" + v)); $("tabs").lastElementChild.classList.toggle("on", !["today", "lab", "month", "battles"].includes(v)); $("sheet").hidden = true;
   if (TITLES[v]) { $("title").textContent = TITLES[v]; $("keys").innerHTML = ""; }
   const tab = document.querySelector("nav a[aria-current]"), bar = tab?.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = tab.offsetLeft - bar.offsetLeft - 60;
   ({ today, lab, battles, month, strategies, memes, learn: picks, practice: mine })[v]?.();
@@ -499,9 +549,11 @@ $("round").onchange = e => { round = e.target.value; chosen = true; month(); };
 for (const k of ["sort", "show"]) $(k).onchange = e => { save[k] = e.target.value; keep(); strategies(); };
 $("q").oninput = () => strategies(); $("tokf").onsubmit = token;
 document.addEventListener("click", e => {
+  const sh = e.target.closest("[data-sheet]"); if (sh) return void ($("sheet").hidden = sh.dataset.sheet === "0" || !$("sheet").hidden); if (e.target.closest("#sheet a, #tabs a")) $("sheet").hidden = true;
   const t = e.target.closest("button"); if (e.target === $("dlg")) return $("dlg").close(); if (!t) return; const d = t.dataset;
   if (t.id === "dx") $("dlg").close(); else if (d.learn) lesson(d.learn); else if (d.lc) lesson(shown[0], d.lc); else if (d.lv !== undefined) { save.lv = d.lv; keep(); picks(); } else if (d.try) { $("dlg").close(); $("mway").value = d.try; $("mcoin").value = shown[1]; rules(); location.hash = "practice"; } else if (d.half) sell(d.half, .5); else if (d.all) sell(d.all, 1); else if (d.b) info(d.b);
   else if (d.duel) { [save.a, save.bo] = d.duel === "?" ? twoRandom() : d.duel.split("|"); keep(); battles(); }
+  else if (d.ltab) { save.lab = d.ltab; keep(); lab(); }
   else if (d.quit) { save.quit = +d.quit; keep(); $("quit").innerHTML = quitBox(t.closest("[data-of]").dataset.of); }
   else if (d.more) { full[d.more] = 1; draw(); }
 });

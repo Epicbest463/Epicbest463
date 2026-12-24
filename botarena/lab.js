@@ -28,15 +28,18 @@ function labEntry([k, n, p], b) {
 }
 function labFilter(f, b, btc, mood) {
   if (f === "any") return null; if (f === "calm") return arr(b.n, i => 1 - mood.wild[i]); if (f === "wild") return mood.wild;
+  if (f === "btcfell7") return arr(b.n, i => i >= 6 && btc.c[i] <= btc.c[i - 6] * .93 ? 1 : 0);
   const x = f.startsWith("btc") ? btc : b, m = sma(x.c, 200), u = f.endsWith("up"); return arr(b.n, i => (x.c[i] > m[i]) === u ? 1 : 0);
 }
 // A finalist's buy/sell signal, in the same form as every other bot
 function labSignal(s, b, btc, mood) { const e = labEntry(s.entry, b), f = labFilter(s.filter, b, btc, mood); return run(b, i => e[i] && (!f || f[i]), null, { stop: s.stop, take: s.take, max: s.max }); }
 function labText(s) {
   const [k, n, p] = s.entry, w = { drop: `after a drop of more than ${p}% in ${labHours(n)}`, jump: `after a jump of more than ${p}% in ${labHours(n)}`, high: `at a new ${labHours(n)} high`, cross: `when the ${n}-candle average crosses above the ${p}-candle one`, rsi: `when RSI ${n} is below ${p}`, volume: `on a ${p ? "green" : "red"} candle with ${n}x normal volume`, red: `after ${n} red candles in a row` }[k];
-  const f = { any: "", btcup: ", only while Bitcoin is in an uptrend", btcdown: ", only while Bitcoin is in a downtrend", up: ", only if the coin is in an uptrend", down: ", only if the coin is in a downtrend", calm: ", only in a calm market", wild: ", only in a wild market" }[s.filter];
+  const f = { any: "", btcup: ", only while Bitcoin is in an uptrend", btcdown: ", only while Bitcoin is in a downtrend", up: ", only if the coin is in an uptrend", down: ", only if the coin is in a downtrend", calm: ", only in a calm market", wild: ", only in a wild market", btcfell7: ", only if Bitcoin fell 7% in 24 hours too" }[s.filter];
   return `Buys ${w}${f}. Sells ${[s.take && `at +${Math.round(s.take * 100)}%`, s.stop && `at −${Math.round(s.stop * 100)}%`, `after ${labHours(s.max)}`].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " or $1")}.`;
 }
+// The two best new bots of the Crash Test (crash.mjs). They trade live next to the Lab finalists from RACE_FROM.
+const CRASH_LIVE = [{ id: "bleed", name: "Slow Bleed", entry: ["drop", 42, 35], filter: "any", stop: .15, take: .2, max: 42 }, { id: "market", name: "Market Crash", entry: ["drop", 6, 15], filter: "btcfell7", stop: .12, take: 0, max: 18 }];
 // Every trade a lab bot made on one coin, $100 each, from candle a up to z. "open" = still held at the end.
 function labTrades(s, b, btc, mood, coin, a, z) {
   const E = labEntry(s.entry, b), f = labFilter(s.filter, b, btc, mood), sl = slip(coin), F = FEES.fomo, out = [];
