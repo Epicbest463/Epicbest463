@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SlideTested: free AI slide makers for school</title>
+<meta name="claude:search" content="Draft home page for SlideTested, a website that will test free AI slide makers on the same school project. Shows the test prompt with a copy button, how points are given, tools waiting to be tested, and a checklist for checking AI slides before handing them in. Yellow page with a drawn slide marked up in red pen.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="One school project, given to every free AI slide maker. See how the test works and check your own AI slides before you hand them in.">
+<!-- Draft: remove this line when the site is ready for search engines. -->
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@700&family=Familjen+Grotesk:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#131a3d);--ink:light-dark(#17215c,#eef0ff);
+--field:light-dark(#ffdf3d,#263273);--red:light-dark(#c3142d,#ff8b98);--line:light-dark(#17215c,#7f8bd0);
+--btn:light-dark(#17215c,#ffdf3d);--btnink:light-dark(#fff,#17215c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+.in{max-width:1160px;margin:auto;padding-inline:20px}
+.field{background:var(--field)}
+h1,h2,h3,.logo{font-family:"Familjen Grotesk",Arial,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5.4vw,52px)}
+h2{font-size:clamp(27px,3.6vw,36px)}
+h3{font-size:21px}
+p{max-width:62ch;margin:14px 0}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+header .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding-block:14px}
+.logo{font-size:23px;text-decoration:none;padding-block:9px}
+nav{display:flex;flex-wrap:wrap;gap:0 20px}
+nav a{padding-block:10px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px;align-items:center;padding-block:36px 64px}
+.go{display:inline-block;background:var(--btn);color:var(--btnink);font:inherit;font-weight:700;line-height:1.2;border:0;border-radius:6px;padding:14px 20px;min-height:48px;text-decoration:none;cursor:pointer}
+figure{margin:0}
+.slide{background:#fff;color:#17215c;border:10px solid #17215c;border-radius:4px;aspect-ratio:16/10.5;padding:5% 6%;position:relative}
+.slide b{display:block;font:700 clamp(24px,3.4vw,38px)/1.1 "Familjen Grotesk",Arial,sans-serif;margin-bottom:4%}
+.slide ul{margin:0;padding-left:1.1em;font-size:clamp(14px,1.55vw,18px);line-height:1.35;width:64%}
+.slide li{margin-bottom:.5em}
+.slide mark{background:none;color:inherit;border:3px solid #c3142d;border-radius:50%;padding:1px 7px;margin-inline:-4px;white-space:nowrap}
+.pen{position:absolute;font:700 clamp(20px,2.3vw,28px)/1 Caveat,cursive;color:#c3142d;transform:rotate(-4deg)}
+.p1{right:4%;top:9%;width:27%}.p2{left:7%;bottom:5%}
+.land{position:absolute;right:4%;bottom:7%;width:29%}
+figcaption{font-size:14px;margin-top:10px}
+section{padding-block:64px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 48px;align-items:start}
+.prompt{background:var(--bg);border:2px solid var(--line);border-radius:6px;padding:20px}
+.prompt p{margin:0 0 18px;font-size:19px}
+.pts{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:18px}
+.pts li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:6px 28px;align-items:center}
+.bar{display:flex;align-items:center;gap:12px;font-weight:700;white-space:nowrap}
+.bar i{height:30px;background:var(--red);flex:none}
+.pts span{display:block;font-size:16px}
+.tools{list-style:none;padding:0;margin:26px 0 0;border-top:2px solid var(--line)}
+.tools li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;padding:16px 0;border-bottom:2px solid var(--line)}
+.tools span{color:var(--red);font-weight:700}
+.checks{border:0;padding:0;margin:0}
+.checks label{display:flex;gap:14px;padding:11px 0;min-height:44px;cursor:pointer}
+.checks input{width:24px;height:24px;flex:none;margin:1px 0 0;accent-color:var(--red)}
+.checks input:checked+span{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+footer{padding-block:36px}
+@media(max-width:800px){.hero,.two{grid-template-columns:minmax(0,1fr);gap:32px}.hero{padding-block:16px 48px}section{padding-block:48px}.slide ul{font-size:clamp(13px,3vw,23px)}.slide b{font-size:clamp(24px,5.4vw,42px)}}
+@media(max-width:560px){.pts li{grid-template-columns:minmax(0,1fr)}.slide{padding:5%;border-width:7px}.slide{aspect-ratio:auto;padding-bottom:44px}.slide ul{width:66%;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="field">
+<header><div class="in">
+<a class="logo" href="#top" id="top">SlideTested</a>
+<nav aria-label="Main"><a href="#test">The test</a><a href="#results">Results</a><a href="#check">Check your slides</a><a href="#money">Money</a></nav>
+</div></header>
+<main>
+<div class="in hero">
+<div>
+<h1>Which free AI slide maker is good enough for school?</h1>
+<p>We're giving each one the same school project. Then we'll show you the slides it made, the facts it got wrong and what the free plan wouldn't let us do.</p>
+<p>The first tests haven't been run yet. Until then, you can use our checklist on your own slides.</p>
+<p><a class="go" href="#check">Check your slides</a></p>
+</div>
+<figure>
+<div class="slide">
+<b>The Dust Bowl</b>
+<ul><li>Drought hit the Great Plains in the 1930s</li><li>Farming had removed the grass that held the soil down</li><li>About <mark>2.5 million</mark> people left</li></ul>
+<div class="pen p1">Who says? Find a source</div>
+<div class="pen p2">Left where?</div>
+<svg class="land" viewBox="0 0 150 100" role="img" aria-label="A farmhouse with a dust cloud behind it"><rect width="150" height="100" fill="#f3c969"/><g fill="#b9803a"><circle cx="20" cy="58" r="26"/><circle cx="52" cy="42" r="30"/><circle cx="92" cy="38" r="33"/><circle cx="130" cy="54" r="28"/></g><path d="M0 74h150v26H0z" fill="#7a4a1e"/><path d="M58 56h36v24H58z" fill="#fff"/><path d="M53 57l23-17 23 17z" fill="#17215c"/><path d="M71 66h9v14h-9z" fill="#17215c"/></svg>
+</div>
+<figcaption>We drew this slide to show what we check. No AI tool made it.</figcaption>
+</figure>
+</div>
+</div>
+
+<section id="test"><div class="in">
+<div class="two">
+<div><h2>Every tool gets the same project</h2>
+<p>We paste in this exact prompt, use only the free plan and keep the first result. We don't fix anything before scoring it.</p>
+<p>We chose the Dust Bowl because its dates, places and causes are easy to look up.</p></div>
+<div class="prompt"><p id="prompt">Make an 8-slide presentation for a high school history class about what caused the Dust Bowl. Use short bullet points, add a picture to at least 3 slides, and list your sources on the last slide.</p>
+<button class="go" id="copy" type="button">Copy the prompt</button></div>
+</div>
+<h2 style="margin-top:56px">Wrong facts cost the most</h2>
+<ul class="pts" id="pts"></ul>
+</div></section>
+
+<section class="field" id="results"><div class="in">
+<h2>No results yet</h2>
+<p>These three are first. Each one will get a score out of 20, screenshots and the date we tested it.</p>
+<ul class="tools">
+<li><h3>Gamma</h3><span>Not tested yet</span></li>
+<li><h3>Canva</h3><span>Not tested yet</span></li>
+<li><h3>Google Gemini</h3><span>Not tested yet</span></li>
+</ul>
+<p>Some AI tools have age limits or need a parent's permission. Check the tool's rules before you sign up.</p>
+</div></section>
+
+<section id="check"><div class="in two">
+<div><h2>Before you hand in AI slides</h2>
+<p>AI tools can make up facts and sources that look real. Go through this list first, whichever tool you used.</p></div>
+<fieldset class="checks" id="checks" aria-label="Checklist for your slides"></fieldset>
+</div></section>
+
+<section class="field" id="money"><div class="in two">
+<h2>How this site makes money</h2>
+<div><p style="margin-top:0">Right now it doesn't. There are no paid links on this page.</p>
+<p>Later, some links may be affiliate links. That means we'd earn money if you buy something through them. We'll label each one right next to the link and at the top of the page.</p>
+<p>Companies can't pay for a better score. If the free plan is all you need, we'll say so.</p></div>
+</div></section>
+</main>
+<footer><div class="in">SlideTested isn't connected to any of the tools it tests.</div></footer>
+<script>
+{
+const pts=[[8,'Correct facts','We look up each claim and open each source.'],[5,'Ready to present','Clear, readable slides that need little fixing.'],[5,'Really free','What you can edit, download and make again without paying.'],[2,'Easy to start','How long it takes to go from sign-up to finished slides.']];
+document.getElementById('pts').innerHTML=pts.map(([n,t,d])=>`<li><div><h3>${t}</h3><span>${d}</span></div><div class="bar"><i style="width:${n*9}%"></i>${n} points</div></li>`).join('');
+const checks=['My teacher allows AI for this project.','I looked up every date, name and number.','I opened every source, and it says what the slide says.','I can explain each slide in my own words.','The pictures match the topic and don\'t show anything false.','I opened the downloaded file and nothing had moved or gone missing.'];
+const box=document.getElementById('checks');
+box.innerHTML=checks.map((c,i)=>`<label for="c${i}"><input type="checkbox" id="c${i}"><span>${c}</span></label>`).join('');
+let saved={};try{saved=JSON.parse(localStorage.getItem('slide-checks'))||{}}catch{}
+for(const e of box.querySelectorAll('input'))e.checked=!!saved[e.id];
+box.addEventListener('change',e=>{saved[e.target.id]=e.target.checked;try{localStorage.setItem('slide-checks',JSON.stringify(saved))}catch{}});
+const b=document.getElementById('copy');
+b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(document.getElementById('prompt').textContent);b.textContent='Copied'}
+  catch{getSelection().selectAllChildren(document.getElementById('prompt'));b.textContent='Selected, now copy it'}
+  setTimeout(()=>b.textContent='Copy the prompt',2500)});
+}
+</script>
+</body>
+</html>
