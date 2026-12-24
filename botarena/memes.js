@@ -33,5 +33,3 @@ function memeTrade(coin, candles, at, way, rugged) {
 }
 // Average result per $100 for one way over many coins, plus how often it won or lost at least half.
 function memeStats(coins, way) { const r = coins.filter(c => c.res).map(c => c.res[way]); return { n: r.length, avg: r.length ? r.reduce((x, y) => x + y, 0) / r.length : 0, won: r.filter(x => x > 0).length, half: r.filter(x => x <= -MEME_STAKE / 2).length, best: Math.max(...r), worst: Math.min(...r) }; }
-// Normal trading: the average change per $100 over all 100 strategies, per live day (daily.js gains are already per $100).
-function normalPerDay(d) { const ids = Object.keys(d.res || {}).filter(k => HUNDRED.some(b => b.id === k)); return d.days && ids.length ? ids.reduce((s, k) => s + d.res[k].gain.reduce((x, y) => x + y, 0), 0) / ids.length / d.days : null; }

@@ -46,16 +46,10 @@ At the start, with small-trade fees: RSI Classic won the most (41) but lost $4.1
 The luckiest of 100 random bots won 39. Only Crash Catcher (+$1.68) and Careful Crash
 Catcher (+$0.55) made money on average, and both sat out most tests.
 
-`daily.js` adds the daily 100: from the same start, every strategy keeps a $100 account on
-each of 100 fixed coins, and each full UTC day counts how many of those accounts grew. The
-page works out missing days itself when it can reach Binance. On a day when everything
-rises, holding wins too (88 of 100 in a rehearsal), so compare with Just Hold.
-
 ## The 1,000 Test
 
 `thousand.mjs` scores every strategy once on 1,000 other tests (98 coins, 30 days each, none
-shared with the first 100) and writes `thousand.json`. The page shows the week's five top
-live earners next to those results. First run: nothing made money. Best were Bull Flag
+shared with the first 100) and writes `thousand.json`. This is the main score on the Strategies page. First run: nothing made money. Best were Bull Flag
 (-$0.40 per test, only 72 tests traded) and Crash Catcher (-$0.56); best random bot -$3.23, holding -$6.40.
 
 `grand.js` holds the Grand Strategy, one entry per version. Version 1 was written once, not
@@ -70,12 +64,19 @@ as losing the $100. `node memes.mjs past` tests coins that graduated 13 to 60 ho
 Results live in `memes.json`: commit it, because past batches can't be rebuilt. The free price service is slow
 (about 30 requests a minute), so a run takes a few minutes. Prices: GeckoTerminal and DexScreener.
 
+## The 30-Day Race
+
+`month.js`: every strategy gets one fake $100 pot and puts all of it into each trade, so gains and losses are traded
+again. Live rounds of 30 days start 2026-12-25 00:00 UTC, back to back, everyone starting again at $100. The rules at the
+top of that file were set before the first round: never change them. The page also replays the 24 months before. First
+look: of 22 past winners, only 4 made money the month after, and no strategy averaged above $100.
+
 ## Pages
 
-Today (opens first: what is on trial, daily winners, where every test stands, profit calendar), Arena, The 100 Test,
-The 1,000 Test, Meme coins, Coach, My account, and How it works (footer link). The coin and fee choices only change the
-Arena. Every other page always uses all 8 coins and the small-trade FOMO fees, so numbers can't change by accident.
-Losing bots stay on the site: hiding them would make the winners look better than they are.
+Today, 30-Day Race, Strategies, Meme coins, Learn, Practice, and How it works (footer link). On 2026-12-24 the Arena, 100
+Test and 1,000 Test pages became one Strategies page, and the daily 100, weekly five, Grand Strategy, 1st places, profit
+calendar, chart reader, fee calculator and list of new coins were removed. The 100 past tests are no longer shown.
+Losing strategies stay on the site: hiding them would make the winners look better than they are.
 
 Ideas taken from other AI trading sites (checked 2026-12-24): Alpha Arena's fee, hold time and average win and loss columns, its
 exit plan for every open trade, and Freqtrade's check that no bot can see future prices (already in our tests). Public
