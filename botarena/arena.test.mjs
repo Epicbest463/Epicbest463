@@ -109,3 +109,29 @@ test("crash bots: Bitcoin filter sees only the past, and live specs use known pa
   const b = { n: 10, c: [100, 100, 100, 100, 100, 100, 92, 94, 100, 80] }; assert.deepEqual([...e.labFilter("btcfell7", b, b, null)], [0, 0, 0, 0, 0, 0, 1, 0, 0, 1]);
   for (const s of e.CRASH_LIVE) { assert.ok(["drop"].includes(s.entry[0])); assert.match(e.labText(s), /^Buys after a drop of more than/); }
 });
+// ---------- practice account ----------
+const PM = Object.fromEntries(e.COINS.map(c => [c, { n: 10, t: Array.from({ length: 10 }, (_, i) => e.START + i * H), o: Array.from({ length: 10 }, (_, i) => 100 + i * 10), c: Array(10).fill(200) }])), at = h => e.START + h * 3600e3, buy = (id, h, usd, c = "BTC") => ({ id, t: at(h), side: "buy", c, usd });
+test("practice: an order fills at the next candle's open, never at a price from before it was placed", () => {
+  assert.equal(e.nextOpen(e.START), e.START + H); assert.equal(e.nextOpen(e.START + 1), e.START + H); assert.equal(e.nextOpen(e.START + H - 1), e.START + H);
+  const r = e.practice([buy("a", 5, 50)], PM); assert.equal(r.log[0].p, 120); assert.equal(r.log[0].t, e.START + 2 * H); assert.equal(r.cash, 50); assert.equal(r.fees, .95); assert.ok(Math.abs(r.pos.BTC.q - 49.05 / (120 * 1.0005)) < 1e-12);
+  const w = e.practice([buy("a", 38, 50)], PM); assert.equal(w.wait.length, 1); assert.equal(w.cash, 100); assert.equal(w.free, 50); assert.deepEqual(w.pos, {});
+});
+test("practice: buy then sell matches the bots' account to the cent, whatever order the saved orders arrive in", () => {
+  const L = [buy("a", 1, 100), { id: "b", t: at(9), side: "sell", c: "BTC", part: 1 }], r = e.practice(L, PM), sig = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; sig[0] = sig[1] = 1;
+  assert.ok(Math.abs(r.cash - e.account(PM.BTC, sig, "BTC", 0, 10, "fomo").net) < 1e-9); assert.deepEqual(e.practice([...L].reverse(), PM), r); assert.ok(Math.abs(r.log[0].gain - (r.cash - 100)) < 1e-9);
+});
+test("practice: no overspending, no selling what is not there, half sales, reset, and an old account carries on", () => {
+  const r = e.practice([buy("a", 1, 80), buy("b", 2, 80, "ETH"), buy("c", 3, 5), { id: "d", t: at(4), side: "sell", c: "SOL", part: 1 }], PM); assert.equal(r.cash, 0); assert.equal(r.pos.ETH.cost, 20); assert.equal(r.log.filter(x => x.missed).length, 2);
+  const h = e.practice([buy("a", 1, 80), { id: "b", t: at(5), side: "sell", c: "BTC", part: .5 }], PM), full = e.practice([buy("a", 1, 80)], PM); assert.ok(Math.abs(h.pos.BTC.q * 2 - full.pos.BTC.q) < 1e-12); assert.equal(h.pos.BTC.cost, 40);
+  const z = e.practice([buy("a", 1, 80), { id: "b", t: at(2), side: "reset" }, buy("c", 3, 10)], PM); assert.equal(z.cash, 90); assert.equal(z.log.length, 1);
+  const old = { start: 100, cash: 60, fees: 1, pos: { BTC: { q: .3, cost: 40, way: "rsi" } }, log: [{ t: 1, buy: 1, c: "BTC", usd: 40, p: 130, f: 1 }] }, o = e.practice([{ id: "a", t: at(1), side: "sell", c: "BTC", part: 1 }], PM, old); assert.ok(o.cash > 60); assert.equal(o.log.length, 2); assert.equal(old.pos.BTC.q, .3); assert.deepEqual(e.practice([], PM, old).pos, old.pos);
+});
+test("the saved sums are exactly what the page used to work out itself", () => {
+  const lab = { final: [{ name: "x", entry: ["drop", 6, 15], filter: "any", stop: .12, take: 0, max: 18 }] }, big = e.align(fake(5400, e.START + 20 * H)), g = e.signals(big), R = e.races(big, g), P = JSON.parse(JSON.stringify(e.summarize(big, lab))), L = e.lazyRaces(big, e.signals100(big, g)), W = e.windows(big.BTC.t);
+  for (const k of [0, 7, 23]) { assert.equal(L.past[k].known, false); assert.deepEqual(L.past[k].rows, R.past[k].rows); assert.equal(L.past[k].luck, R.past[k].luck); assert.equal(L.past[k].known, true); }
+  assert.deepEqual(L.live, R.live); assert.equal(P.live, 1); const o = e.openRounds(P, id => e.HUNDRED.find(b => b.id === id) || { id }, id => ["calmbot", "wildbot", "team", "lab0"].includes(id))[0];
+  assert.deepEqual(o.rows.map(q => [q.b.id, q.net, q.trail.length]), R.live[0].rows.map(q => [q.b.id, q.net, q.trail.length])); assert.deepEqual(Object.keys(o.more), ["calmbot", "wildbot", "team", "lab0"]);
+  const f = e.raceForm(R.past); assert.deepEqual(P.form.bots.map(q => [q.id, q.avg]), f.bots.map(q => [q.b.id, q.avg]));
+  for (const id of ["crash", "turtle", "dca"]) for (const w of ["past", "recent", "live"]) assert.equal(P.res[id][w].net, e.pool(e.COINS.map(c => e.account(big[c], g(id, c), c, ...W[w], "fomo", id === "dca"))).net);
+  assert.equal(P.risk.crash.fall, e.risk(R.past.map(r => r.rows.find(q => q.b.id === "crash"))).fall);
+});

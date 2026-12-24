@@ -93,6 +93,16 @@ fees, and one $100 pot trading one coin at a time went broke with all 19. Coins 
 `duel.js` holds the challengers (Calm Bot, Wild Bot, Team of Four, the finalists), the bet sizes and the risk meter.
 `node notes.mjs` reruns the team, calm or wild, and bet size experiments and writes `notes.json`.
 
+## Saved sums and the practice account
+
+`summary.js` works out everything that only depends on saved prices, once, in `build.mjs` (stored as `PRE`). The page used to
+do this on every visit: about 9 seconds on a slow phone, now about 1. A test checks the saved numbers equal the old ones.
+
+`practice.js` turns a list of saved orders into a balance. An order fills at the first price of the next 4-hour candle, like a
+bot's. The claude.ai page can't fetch prices, so orders fill there after the next price update. Orders are stored in the page's
+database under `data/users/<viewer id>`, private to each viewer, and in the browser first in case the database is unreachable.
+The artifact must keep declaring the `db` and `user` capabilities. The downloaded file has no database and saves in the browser.
+
 ## Pages
 
 Today, Bot Lab, 30-Day Race, Battles, Strategies, Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100

@@ -175,7 +175,6 @@ function extend(market, raw) {
 }
 function signals(market) {
   const memo = {}, get = (id, coin) => memo[id + coin] ||= BOTS.find(x => x.id === id).sig(market[coin], market, coin, get);
-  for (const x of BOTS) for (const c of COINS) get(x.id, c);
   return get;
 }
 function windows(t) {

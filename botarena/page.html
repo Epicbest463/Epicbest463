@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <title>Bot arena</title>
-<meta name="claude:search" content="A paper trading arena where 100 strategies trade fake $100 accounts on 8 crypto coins. Compare methods on a race chart and bot cards, track an 8-week live practice test, watch 10,000 bots get knocked out in the Bot Lab, and practice with a fake $100 of your own. Yellow and black dashboard with colorful bot icons; a trading strategy leaderboard and backtester.">
+<meta name="claude:search" content="A paper trading arena where 100 strategies trade fake $100 accounts on 8 crypto coins. Compare them in a 30-day race and head-to-head battles, follow an 8-week live practice test, see crash-buying bots tested on 594 coins, and practice with a fake $100 of your own that is saved between devices. Yellow and black dashboard with colorful bot icons; a trading strategy leaderboard and backtester.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f1f3f4);--dim:light-dark(#56606a,#a3adb6);--line:light-dark(#dde1e4,#2c343b);--panel:light-dark(#f4f5f5,#1a2026);--slab:#ffd84a;--on:#101418;--hot:light-dark(#257de0,#338ced);--ghost:light-dark(#c5cbd0,#3c464f);--good:light-dark(#007a17,#3ccb52);--bad:light-dark(#c42b2c,#ff8182);
@@ -82,6 +82,7 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
  footer a{display:inline-block;padding:10px 0}
 }
 .yr{display:grid;grid-template-columns:44px 1fr 70px;gap:10px;align-items:center;padding:4px 0;font-size:15px}.yr i{display:block;height:12px;border-radius:4px}.yr b{text-align:right}
+header *{white-space:nowrap}header h1,header #title,header #keys *{white-space:normal}
 </style></head><body>
 <header class="band">
  <div class="top"><div class="logo"><svg class="i"><use href="#i-bot"/></svg>Bot arena</div>
@@ -127,7 +128,7 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
  <h2>Normal trading or meme coins?</h2><p class="note" id="mrnote" style="margin-top:6px"></p><div id="mrace" style="margin-top:14px"></div>
  <h2 style="margin-top:44px">Which type does best</h2><p class="note" id="mtnote" style="margin-top:6px"></p><div class="scroll" style="margin-top:12px"><table><thead id="mthead"></thead><tbody id="mtype"></tbody></table></div>
  <div class="two" style="margin-top:44px"><div><h2>Coins that just graduated</h2><div id="mpast"></div></div><div><h2>The trap: a high price nobody can sell at</h2><div id="mtrap"></div></div></div>
- <h2 style="margin-top:44px">Check any coin</h2><p class="note" style="margin-top:6px">Paste a coin's address, or type its name. This looks up its size, age and chart, and points out danger signs.</p><form id="tokf" style="max-width:560px"><input id="tok" placeholder="Coin address or name" aria-label="Coin address or name" autocomplete="off"><button>Check coin</button></form><div id="tokout" aria-live="polite" style="max-width:560px"></div>
+ <h2 style="margin-top:44px">Check any coin</h2><p class="note" style="margin-top:6px">Paste a coin's address, or type its name. This looks up its size, age and chart, and points out danger signs.</p><form id="tokf" style="max-width:560px"><input id="tok" placeholder="Coin address or name" aria-label="Coin address or name" autocomplete="off"><button>Check coin</button></form><p id="toknet" class="note" style="margin-top:12px" hidden>This needs to look up live data, and this page can't reach the internet. It works in the downloaded file, opened in a browser.</p><div id="tokout" aria-live="polite" style="max-width:560px"></div>
 </section>
 <section id="today" class="band" hidden style="padding-top:26px">
  <h2>Still in the running</h2><p class="note" style="margin-top:6px">The best candidates we have. Crash Catcher is the only one of our 60 first bots that passed every test on old prices. The other three won the Bot Lab, out of 10,000 bots. But all four buy crashes, and that did badly in the bigger <a href="#lab">Crash Test</a>. New prices will decide.</p><div id="trial"></div><p class="note" id="plannote" style="margin-top:10px"></p><ul class="log" id="plans"></ul>
@@ -146,13 +147,13 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
  <li><b>Judge 30 trades, not 3.</b> A few wins in a row happen by luck all the time.</li></ol>
 </section>
 <section id="practice" class="band" hidden style="padding-top:24px"><div class="two">
- <div><h2>Your own fake $100</h2><p class="note">This is the only page where you trade. Use it to practice what you learned, at live prices, with the same fees the bots pay.</p><div class="keys" id="mkeys"></div>
- <form id="buyf"><select id="mcoin" aria-label="Coin to buy" style="flex:1 1 110px"></select><input id="mamt" type="number" inputmode="decimal" min="1" step="0.01" value="25" aria-label="Dollars to spend" style="flex:1 1 110px"><select id="mway" aria-label="Method you are practicing" style="flex:1 1 180px"></select><button>Buy with fake money</button></form><p id="mrules" style="margin-top:12px;font-size:15px"></p><p class="note" id="msay" role="status" style="margin-top:10px;min-height:1.5em"></p>
- <h2 style="margin-top:20px">What you hold</h2><ul class="log" id="mpos"></ul></div>
- <div><h2>Your trades</h2><ul class="log" id="mlog"></ul><p class="note" style="margin:18px 0 12px">Saved only in this browser, on this device.</p><button id="mreset">Start over with $100</button></div></div></section>
+ <div><h2>Your own fake $100</h2><p class="note">This is the only page where you trade. You pay the same fees as the bots and follow the same rule: an order fills at the first price of the next 4-hour candle.</p><div class="keys" id="mkeys"></div>
+ <form id="buyf"><select id="mcoin" aria-label="Coin to buy" style="flex:1 1 110px"></select><input id="mamt" type="number" inputmode="decimal" min="1" step="0.01" value="25" aria-label="Dollars to spend" style="flex:1 1 110px"><select id="mway" aria-label="Method you are practicing" style="flex:1 1 180px"></select><button>Order with fake money</button></form><p id="mrules" style="margin-top:12px;font-size:15px"></p><p class="note" id="msay" role="status" style="margin-top:10px;min-height:1.5em"></p>
+ <div id="mwaitbox" hidden><h2 style="margin-top:20px">Waiting to fill</h2><p class="note" id="mwaitnote" style="margin-top:6px"></p><ul class="log" id="mwait"></ul></div><h2 style="margin-top:20px">What you hold</h2><ul class="log" id="mpos"></ul></div>
+ <div><h2>Your trades</h2><ul class="log" id="mlog"></ul><p class="note" id="msaved" role="status" style="margin:18px 0 12px"></p><button id="mreset">Start over with $100</button></div></div></section>
 <section id="how" class="band" hidden style="padding-top:24px"><div class="two">
  <div><h2>How a bot passes</h2><ol><li>It makes money in the 18-month past test, after fees.</li><li>It makes money again in the most recent 6 months.</li><li>It beats simply holding the coins in both.</li><li>It beats the luckiest of 60 bots that trade at random. With 60 bots, one will always look good by chance.</li><li>It makes money, and beats holding, in at least 8 weeks and 10 trades of live practice. Nobody can fake this one: those prices have not happened yet.</li></ol><p class="note">Until all five are checked, a result is a clue and not a method. Even then, it can stop working.</p></div>
- <div><h2>What is being simulated</h2><ol><li>For the 5 checks, every bot gets a separate fake $100 for each of 8 coins. Its score is the average.</li><li>Bots decide when a 4-hour candle closes and trade at the next candle's opening price.</li><li>Each trade also loses a little to price movement: 0.05% to 0.3%, depending on the coin. New, tiny coins cost far more.</li><li>Bots only buy and sell. No borrowing, no betting on a fall.</li><li>The 1,000 tests are one coin for 30 days each, on 98 coins, with a fake $100. Coins often move together, so 1,000 tests are not 1,000 separate proofs.</li><li>In the 30-Day Race, each strategy has one $100 pot. With no trade open, it buys the coin with the newest buy signal, using everything it has.</li><li>In the Bot Lab, a bot spends a fake $100 on every trade, on about 100 coins. A bot needs at least 100 trades in round 1 and 25 in each later round.</li><li>These 8 coins survived and got big. Most meme coins go to zero, so results on new coins would be worse.</li><li>The live test is worked out from real prices since it began, so nothing is missed while your PC is off.</li></ol></div>
+ <div><h2>What is being simulated</h2><ol><li>For the 5 checks, every bot gets a separate fake $100 for each of 8 coins. Its score is the average.</li><li>Bots decide when a 4-hour candle closes and trade at the next candle's opening price.</li><li>Each trade also loses a little to price movement: 0.05% to 0.3%, depending on the coin. New, tiny coins cost far more.</li><li>Bots only buy and sell. No borrowing, no betting on a fall.</li><li>The 1,000 tests are one coin for 30 days each, on 98 coins, with a fake $100. Coins often move together, so 1,000 tests are not 1,000 separate proofs.</li><li>In the 30-Day Race, each strategy has one $100 pot. With no trade open, it buys the coin with the newest buy signal, using everything it has.</li><li>In the Bot Lab, a bot spends a fake $100 on every trade, on about 100 coins. A bot needs at least 100 trades in round 1 and 25 in each later round.</li><li>These 8 coins survived and got big. Most meme coins go to zero, so results on new coins would be worse.</li><li>The live test is worked out from real prices since it began, so nothing is missed while your PC is off.</li><li>Your practice orders work the same way: each one gets the first price of the next 4-hour candle, and only the orders are saved.</li></ol></div>
 </div><h2 id="others" style="margin-top:44px">How other AI bots did</h2><p class="note" style="margin-top:6px">People have let real AIs trade in public contests. The results look a lot like ours.</p><div class="scroll" style="margin-top:12px"><table><thead><tr><th>Contest</th><th style="text-align:left">What happened</th></tr></thead><tbody>
 <tr><td><b>Alpha Arena, crypto</b><br><small>October to November 2025</small></td><td style="text-align:left">6 AIs got $10,000 of real money each. 2 made money: Qwen about $2,232 and DeepSeek about $489. The other 4 lost about 31% to 63%.</td></tr>
 <tr><td><b>Alpha Arena, US stocks</b><br><small>November to December 2025</small></td><td style="text-align:left">8 AIs ran 4 contests each. Only 5 or 6 of the 32 results made money (reports differ). Together they lost about a third.</td></tr>
@@ -174,6 +175,7 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
 <script id="app">
 {
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const hot = window.claude?.hot, kept = ["mamt", "mcoin", "mway", "q", "tok"]; hot?.snapshot(() => Object.fromEntries(kept.map(i => [i, $(i).value])));
 const usd = x => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const price = x => "$" + (x >= 1 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : x.toPrecision(4).replace(/e-(\d+)/, "e-$1"));
 const px = x => x >= 1e-3 ? price(x) : "$" + x.toFixed(Math.min(12, 3 - Math.floor(Math.log10(x))));
@@ -185,7 +187,7 @@ let save = { quit: 80, bet: "1", j: "", sort: "k", show: "", lv: "start", coin: 
 try { Object.assign(save, JSON.parse(localStorage.botarena || "{}")); } catch {}
 const full = {}, cutTo = (id, list, n) => { $(id + "more").innerHTML = full[id] || list.length <= n ? "" : `<button data-more="${id}" style="margin-top:14px">Show all ${list.length}</button>`; return full[id] ? list : list.slice(0, n); };
 const keep = () => { try { localStorage.botarena = JSON.stringify(save); } catch {} };
-let market = unpack(), get, sig, W, memo, live = false, lastOk = 0;
+let market = unpack(), get, sig, W, memo, live = false, lastOk = 0, same = true;   // same: the prices are still the ones the build worked with
 
 function unpack() {
   const raw = Uint8Array.from(atob(DATA.b64), c => c.charCodeAt(0)), f = new Float32Array(raw.buffer), m = {}, n = DATA.n, t = Array.from({ length: n }, (_, i) => DATA.t0 + i * H4);
@@ -195,8 +197,8 @@ function unpack() {
 const acct = (id, c, w, fee, stake) => account(market[c], sig(id, c), c, ...W[w], fee, id === "dca", stake);
 function board() {
   return memo.board ||= (() => {
-    const one = id => Object.fromEntries(["past", "recent", "live"].map(w => [w, pool(COINS.map(c => acct(id, c, w, "fomo")))])), res = Object.fromEntries(BOTS.map(b => [b.id, one(b.id)]));
-    const bar = { past: luck(market, W.past, "fomo", COINS), recent: luck(market, W.recent, "fomo", COINS) }, st = Object.fromEntries(BOTS.map(b => [b.id, b.family === "Yardsticks" ? { status: "yard", checks: [] } : judge(res[b.id], res.hold, bar, daysIn())]));
+    const one = id => ({ ...PRE.res[id], live: same ? PRE.res[id].live : poolOf(market, sig, W, id, "live") }), res = Object.fromEntries(BOTS.map(b => [b.id, one(b.id)]));
+    const bar = PRE.bar, st = Object.fromEntries(BOTS.map(b => [b.id, b.family === "Yardsticks" ? { status: "yard", checks: [] } : judge(res[b.id], res.hold, bar, daysIn())]));
     return { res, bar, st };
   })();
 }
@@ -236,14 +238,9 @@ function priceChart(el, b, a, z, marks = []) {
 // ---------- trade habits ----------
 const long = h => h < 48 ? `${Math.round(h)} hours` : `${+(h / 24).toFixed(h < 240 ? 1 : 0)} days`;
 
-const total = a => a.reduce((x, y) => x + y, 0), racing = () => memo.races ||= races(market, get), form = () => memo.form ||= raceForm(racing().past), bot = id => HUNDRED.find(b => b.id === id) || BOTS.find(b => b.id === id);
+const total = a => a.reduce((x, y) => x + y, 0), racing = () => memo.races ||= (() => { const S = same ? openRounds(PRE, who2, id => gang().some(b => b.id === id)) : null, R = lazyRaces(market, sig, S && (PRE.live ? S : [])); if (S && !PRE.live) R.past[0] = S[0]; return R; })(), form = () => memo.form ||= { hold: PRE.form.hold, bots: PRE.form.bots.map(q => ({ ...q, b: bot(q.id) })), next: PRE.form.next.map(q => ({ ...q, b: bot(q.id) })) }, bot = id => HUNDRED.find(b => b.id === id) || BOTS.find(b => b.id === id);
 // Finished trades over the last 6 months before live practice: $100 on each of the 8 coins, small-trade fees
-function habits(id) {
-  return memo["t" + id] ||= (() => {
-    const A = COINS.map(c => acct(id, c, "recent", "fomo", 100)), T = A.flatMap(a => a.trips), hrs = T.map(x => (x[1] - x[0]) * 4).sort((a, b) => a - b), win = T.filter(x => x[2] > 0), lose = T.filter(x => x[2] <= 0), avg = l => l.length ? total(l.map(x => x[2])) / l.length : 0, aw = avg(win), al = -avg(lose);
-    return { n: T.length, won: win.length, hold: hrs.length ? hrs[hrs.length >> 1] : null, aw, al, need: win.length && lose.length ? al / (aw + al) : null, net: total(A.map(a => a.net)) / 8, raw: total(COINS.map(c => acct(id, c, "recent", "none", 100).net)) / 8 };
-  })();
-}
+const habits = id => PRE.habits[id];
 function groups() {
   return memo.groups ||= (() => {
     const all = HUNDRED.filter(b => b.id !== "dca").map(b => ({ b, h: habits(b.id) })).filter(x => x.h.hold !== null), avg = (l, f) => total(l.map(f)) / l.length;
@@ -256,7 +253,7 @@ function costs() {
   ${G.map(g => `<div class="cb"><div><b>${g.n}</b><small>${g.l.length} ${g.l.length === 1 ? "strategy" : "strategies"}, about ${Math.round(g.tr)} trades each</small></div><div class="cbar" role="img" aria-label="${usd(g.net)} after costs, ${usd(g.raw)} without"><i style="width:${g.net / max * 100}%;background:var(--hot)"></i><i class="lost" style="width:${Math.max(0, g.raw - g.net) / max * 100}%"></i></div><div class="cn"><b>${usd(g.net)}</b><small>${usd(g.raw)} without costs</small></div></div>`).join("")}
   <p style="margin-top:14px;max-width:70ch"><b>${esc(worst.b.name)}</b> lost the most to costs. It made ${worst.h.n} trades and ended with ${usd(worst.h.net)}. Without costs it would have ${usd(worst.h.raw)}. Even with no costs at all, only ${up} of ${all.length} would have made money. After costs, ${upn} did.</p>`;
 }
-const liveOf = id => W.live[1] > W.live[0] ? memo["l" + id] ||= total(COINS.map(c => acct(id, c, "live", "fomo", 100).net)) / 8 : 100;
+const liveOf = id => same ? PRE.now[id] : memo["l" + id] ||= liveNet(market, sig, W, id);
 
 // ---------- views ----------
 function strategies() {
@@ -342,10 +339,10 @@ const span = t => { const f = x => new Date(x).toLocaleDateString([], { month: "
 const extreme = (r, n, at) => `<dl class="facts ext" style="margin:12px 0">${[["Most it made in one test", r.top, r.top[0] > 0], ["Most it lost in one test", r.low, r.low[0] < 0]].map(([k, [v, c, a], ok]) => `<div><dt>${k}</dt><dd>${ok ? `<span class="${tone(v)}">${v < 0 ? "−" : "+"}${usd(Math.abs(v))}</span><br><span class="note" style="font-weight:500">$100 became ${usd(100 + v)} on ${c}<br>${span(at(a))}</span>` : k.includes("made") ? "It never made money" : "It never lost money"}</dd></div>`).join("")}<div><dt>Lost half its money or more</dt><dd>${r.half} of ${n} tests</dd></div></dl>`;
 const signed = x => (x < 0 ? "−" : "+") + usd(Math.abs(x)), proven = r => r.avg > 0 && r.avg > THOUSAND.luckAvg;
 // ---------- Meme coins ----------
-const gang = () => memo.gang ||= challengers(LAB), who2 = id => gang().find(b => b.id === id) || HUNDRED.find(b => b.id === id), mood = () => memo.mood ||= moods(market), gsig = () => memo.gsig ||= challengerSignals(market, sig, mood(), gang());
+const gang = () => memo.gang ||= challengers(LAB), who2 = id => gang().find(b => b.id === id) || HUNDRED.find(b => b.id === id), mood = () => memo.mood ||= same ? { wild: Float64Array.from(PRE.wild), swing: [PRE.swing], mid: [PRE.mid] } : moods(market), gsig = () => memo.gsig ||= challengerSignals(market, sig, mood(), gang());
 // one bot's pot in one round, for the 100 and for the challengers
-const potIn = (id, x) => x.rows.find(q => q.b.id === id) || (x.more ||= {})[id] || (x.more[id] = { b: who2(id), ...wallet(market, c => gsig()(id, c), x.a, x.z) });
-const pastPots = id => memo["pp" + id] ||= racing().past.map(x => potIn(id, x)), riskOf = id => memo["risk" + id] ||= risk(pastPots(id));
+const potIn = (id, x) => { const own = gang().some(b => b.id === id); return !own && x.known !== false ? x.rows.find(q => q.b.id === id) : (x.more ||= {})[id] ||= onePot(market, own ? gsig() : sig, who2(id), x); };
+const pastPots = id => memo["pp" + id] ||= racing().past.map(x => potIn(id, x)), riskOf = id => PRE.risk[id];
 const quitBox = id => { const q = +save.quit || 80, r = riskOf(id), n = r.low.filter(v => v <= q).length; return `<div class="chips" style="margin-block:8px">${[90, 80, 70, 50].map(v => `<button data-quit="${v}" aria-pressed="${v === q}">$${v}</button>`).join("")}</div><p>${n ? `You would have quit in <b>${n} of ${RACE_ROUNDS}</b> past rounds.` : "You would never have quit in the 24 past rounds."}</p>`; };
 function meter(id) {
   const r = riskOf(id), p = Math.round(r.fall * 100), lv = p <= 15 ? 0 : p <= 35 ? 1 : 2;
@@ -501,30 +498,59 @@ function lesson(id, coin = save.coin) {
   if (ex) { const from = Math.max(0, a - 40), to = Math.min(m.n, z + 25); priceChart($("lchart"), m, from, to, [[a + 1, 1, m.o[a + 1]], [z + 1, 0, m.o[z + 1]]]); }
 }
 // ---------- your own practice account ----------
-const fresh = () => ({ start: 100, cash: 100, pos: {}, log: [], fees: 0 }); let me = fresh(), sure = false; try { me = JSON.parse(localStorage.botarenaMe) || me; if (!me.start) { me.start = 100; me.cash += 50; } } catch {}
-const bank = () => { try { localStorage.botarenaMe = JSON.stringify(me); } catch {} }, last = c => market[c].c.at(-1);
-const cashOut = (c, part = 1) => { const g = me.pos[c].q * part * last(c) * (1 - slip(c)), f = Math.min(g, FEES.fomo(g)); return { g, f, net: g - f }; };
-const wayName = w => { const b = BOTS.find(x => x.id === w); return b ? `, using ${esc(b.name)}` : ""; };
+// Orders are kept on this device first, then in the site's own database, so every device shows the same account.
+const grab = (k, d) => { try { return JSON.parse(localStorage[k]) || d; } catch { return d; } }, old = (() => { const o = grab("botarenaMe", null); if (o && !o.start) { o.start = 100; o.cash += 50; } return o && (o.log?.length || Object.keys(o.pos || {}).length) ? o : null; })();
+let mineLocal = grab("botarenaOrders", []), cloud = null, store = null, cloudState = "wait", sure = false, me;
+const bank = () => { try { localStorage.botarenaOrders = JSON.stringify(mineLocal); return true; } catch { return false; } };
+const orders = () => { const m = new Map([...(cloud || []), ...mineLocal].map(o => [o.id, o])); return [...m.values()]; };
+const cashOut = (c, part = 1) => { const g = me.pos[c].q * part * market[c].c.at(-1) * (1 - slip(c)), f = Math.min(g, FEES.fomo(g)); return g - f; };
+const wayName = w => { const b = BOTS.find(x => x.id === w); return b ? `, using ${esc(b.name)}` : ""; }, say = t => { $("msay").textContent = t; };
 function mine() {
-  const held = Object.keys(me.pos), total = me.cash + held.reduce((x, c) => x + cashOut(c).net, 0);
-  $("mkeys").innerHTML = [[usd(total), `your total if you sold now, ${pct(total / me.start - 1)}`], [usd(me.cash), "cash left"], [usd(me.fees), "paid in fees"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
-  $("mpos").innerHTML = held.map(c => { const n = cashOut(c).net, p = n / me.pos[c].cost - 1; return `<li><span><b>${c}</b>${wayName(me.pos[c].way)}<br>${usd(n)} after fees <span class="${tone(p)}">${pct(p)}</span></span><button data-half="${c}">Sell half</button><button data-all="${c}">Sell all</button></li>`; }).join("") || "<li>Nothing yet. Pick a method on the Learn page before you buy.</li>";
-  $("mlog").innerHTML = me.log.map(l => `<li><span>${l.buy ? "Bought" : "Sold"} ${usd(l.usd)} of ${esc(l.c)} at ${px(l.p)}, fee ${usd(l.f)}${wayName(l.way)}</span><time>${stamp(l.t)}</time></li>`).join("") || "<li>No trades yet.</li>";
+  me = practice(orders(), market, old); const held = Object.keys(me.pos), total = me.cash + held.reduce((x, c) => x + cashOut(c), 0), at = live ? lastOk : DATA.at;
+  $("mkeys").innerHTML = [[usd(total), `your total if you sold at the last prices, ${pct(total / me.start - 1)}`], [usd(me.free), me.wait.length ? "cash free, after waiting orders" : "cash left"], [usd(me.fees), "paid in fees"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
+  $("mwaitbox").hidden = !me.wait.length; $("mwaitnote").textContent = live ? "They fill when the next 4-hour candle opens." : `You'll see them filled after the next price update. The prices here are from ${stamp(at)}.`;
+  $("mwait").innerHTML = me.wait.map(o => `<li><span>${o.side === "buy" ? `Buy ${usd(+o.usd)} of <b>${esc(o.c)}</b>` : `Sell ${o.part === 1 ? "all" : "half"} of your <b>${esc(o.c)}</b>`}${wayName(o.way)}<br><span class="note">Gets the price of ${stamp(o.at)}</span></span>${Date.now() < o.at ? `<button data-undo="${esc(o.id)}">Cancel</button>` : ""}</li>`).join("");
+  $("mpos").innerHTML = held.map(c => { const n = cashOut(c), p = n / me.pos[c].cost - 1, busy = me.wait.some(o => o.side === "sell" && o.c === c); return `<li><span><b>${esc(c)}</b>${wayName(me.pos[c].way)}<br>${usd(n)} after fees <span class="${tone(p)}">${pct(p)}</span></span>${busy ? `<span class="note">Sell order waiting</span>` : `<button data-half="${esc(c)}">Sell half</button><button data-all="${esc(c)}">Sell all</button>`}</li>`; }).join("") || "<li>Nothing yet. Pick a method on the Learn page before you buy.</li>";
+  $("mlog").innerHTML = me.log.map(l => l.missed ? `<li><span>${l.buy ? "Buy" : "Sell"} order for ${esc(l.c)} did nothing: ${esc(l.missed)}</span><time>${stamp(l.t)}</time></li>` : `<li><span>${l.buy ? "Bought" : "Sold"} ${usd(l.usd)} of ${esc(l.c)} at ${px(l.p)}, fee ${usd(l.f)}${wayName(l.way)}${Number.isFinite(l.gain) ? `<br><b class="${tone(l.gain)}">${plus(l.gain)}</b> after fees` : ""}</span><time>${stamp(l.t)}</time></li>`).join("") || "<li>No trades yet.</li>";
+  $("msaved").textContent = cloudState === "on" ? mineLocal.length ? "Saving to your account." : "Saved to your account. Your phone and PC show the same trades." : cloudState === "wait" ? "Loading your saved trades." : cloudState === "late" ? "Your saved trades can't be reached yet, so this may be out of date. New orders are kept on this device and sync later." : "Saved only in this browser, on this device.";
 }
-const say = t => { $("msay").textContent = t; }, ready = () => live && Date.now() - lastOk < 18e4 || (say("Trading needs live prices. Open the downloaded file on your PC while online."), false);
 $("mway").innerHTML = `<option value="">No method picked</option>` + BOTS.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("");
 $("mway").onchange = () => rules();
 function rules() { const l = LESSONS[$("mway").value]; $("mrules").innerHTML = l ? `<b>Buy:</b> ${esc(l[2].join(". "))}.<br><b>Sell:</b> ${esc(l[3].join(". "))}. <button data-learn="${$("mway").value}" style="margin-top:8px;display:block">Open the full lesson</button>` : ""; }
 $("mcoin").innerHTML = COINS.map(c => `<option>${c}</option>`).join("");
-$("buyf").onsubmit = e => {
-  e.preventDefault(); if (!ready()) return; const c = $("mcoin").value, n = Math.round(+$("mamt").value * 100) / 100; if (!(n >= 1)) return say("Spend at least $1."); if (n > me.cash + .005) return say(`You only have ${usd(me.cash)} in cash.`);
-  const spend = Math.min(n, me.cash), f = FEES.fomo(spend), o = me.pos[c] ||= { q: 0, cost: 0 }; o.q += (spend - f) / (last(c) * (1 + slip(c))); o.cost += spend; me.cash -= spend; me.fees += f; me.pos[c].way = $("mway").value; me.log.unshift({ t: Date.now(), buy: 1, way: $("mway").value, c, usd: spend, p: last(c), f }); bank(); mine(); say(`Bought ${usd(spend)} of ${c}. The fee was ${usd(f)}.`);
-};
-function sell(c, part) {
-  if (!ready() || !me.pos[c]) return; const { g, f, net } = cashOut(c, part), gain = net - me.pos[c].cost * part, way = me.pos[c].way; me.cash += net; me.fees += f; if (part === 1) delete me.pos[c]; else { me.pos[c].q *= 1 - part; me.pos[c].cost *= 1 - part; }
-  me.log.unshift({ t: Date.now(), buy: 0, way, c, usd: g, p: last(c), f }); bank(); mine(); say(`Sold ${c}. You ${gain >= 0 ? "made" : "lost"} ${usd(Math.abs(gain))} on it after fees.`);
+// Sends orders that are only on this device. An order leaves the device's list once the database has it.
+let sending = false;
+async function sync() {
+  if (!store || sending) return; sending = true;
+  try { while (mineLocal.length) { const o = mineLocal[0]; await store.doc(o.id).set(o); if (cloud && !cloud.some(x => x.id === o.id)) cloud = [...cloud, o]; mineLocal = mineLocal.filter(x => x.id !== o.id); bank(); } }
+  catch (e) { if (["invalid_argument", "revoked", "not_granted", "capability_disabled"].includes(e?.code)) { store = null; cloudState = "off"; } else cloudState = "late"; }
+  sending = false; if (view() === "practice") mine();
 }
-$("mreset").onclick = () => { if (!sure) { sure = true; $("mreset").textContent = "Press again to erase your trades"; setTimeout(() => { sure = false; $("mreset").textContent = "Start over with $100"; }, 5e3); return; } me = fresh(); sure = false; $("mreset").textContent = "Start over with $100"; bank(); mine(); say("Fresh start with $100."); };
+function place(o) { mineLocal.push({ id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, t: Date.now(), ...o }); const kept = bank(); mine(); sync(); return kept || !!store; }
+const when = () => stamp(nextOpen(Date.now())), warn = ok => ok ? "" : " This browser can't save, so the order is lost when you close the page.";
+$("buyf").onsubmit = e => {
+  e.preventDefault(); if (cloudState === "wait") return say("Your saved trades are still loading. Try again in a few seconds.");
+  mine(); const c = $("mcoin").value, n = Math.round(+$("mamt").value * 100) / 100; if (!(n >= 1)) return say("Spend at least $1."); if (n > me.free + .005) return say(`You only have ${usd(me.free)} free.`);
+  say(`Order placed: ${usd(n)} of ${c}. It gets the price of ${when()}.${warn(place({ side: "buy", c, usd: Math.min(n, me.free), way: $("mway").value }))}`);
+};
+function sell(c, part) { mine(); if (!me.pos[c] || me.wait.some(o => o.side === "sell" && o.c === c)) return; say(`Order placed: sell ${part === 1 ? "all" : "half"} of your ${c}. It gets the price of ${when()}.${warn(place({ side: "sell", c, part, way: me.pos[c].way || "" }))}`); }
+async function undo(id) {
+  const o = orders().find(x => x.id === id); if (!o || Date.now() >= nextOpen(o.t)) return say("Too late to cancel: its price is already set."), mine();
+  if (sending) return say("Still saving. Try again in a second.");
+  if (store && cloud?.some(x => x.id === id)) { try { await store.doc(id).delete(); cloud = cloud.filter(x => x.id !== id); } catch { return say("Couldn't cancel it. Try again."); } }
+  mineLocal = mineLocal.filter(x => x.id !== id); bank(); mine(); say("Order cancelled.");
+}
+$("mreset").onclick = () => { if (!sure) { sure = true; $("mreset").textContent = "Press again to start over"; setTimeout(() => { sure = false; $("mreset").textContent = "Start over with $100"; }, 5e3); return; } sure = false; $("mreset").textContent = "Start over with $100"; place({ side: "reset" }); say("Fresh start with $100."); };
+(async () => {
+  const again = () => { if (view() === "practice") mine(); }, timer = setTimeout(() => { if (cloudState === "wait") { cloudState = "late"; again(); } }, 1e4), off = () => { clearTimeout(timer); store = null; cloudState = "off"; again(); };
+  await null;   // let the rest of the page start first
+  try {
+    if (!window.claude?.use) return off();
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]), id = db && await user?.id(); if (!id) return off();
+    const box = db.collection("data/users/" + id);
+    box.onSnapshot(s => { cloud = s.docs.map(d => ({ ...d.data(), id: d.id })); if (!s.metadata.fromCache) { clearTimeout(timer); cloudState = "on"; store = box; sync(); } again(); }, off);
+  } catch { off(); }
+})();
 let shown = null;
 const VIEWS = ["today", "lab", "battles", "month", "strategies", "memes", "learn", "practice", "how"], OLD = { arena: "strategies", hundred: "strategies", thousand: "strategies", tracker: "today", coach: "learn", you: "practice" }, TITLES = { learn: "Learn a method, then practice it", practice: "Practice what you learned", how: "How the testing works" }, view = () => { const h = location.hash.slice(1), v = OLD[h] || h; return VIEWS.includes(v) ? v : "today"; };
 function draw() {
@@ -534,24 +560,24 @@ function draw() {
   const tab = document.querySelector("nav a[aria-current]"), bar = tab?.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = tab.offsetLeft - bar.offsetLeft - 60;
   ({ today, lab, battles, month, strategies, memes, learn: picks, practice: mine })[v]?.();
 }
-function status() { const f = $("feed"); f.classList.toggle("live", live); f.lastChild.textContent = live ? "Live, updated " + new Date(lastOk).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Saved prices from " + stamp(DATA.at); }
+function status() { const f = $("feed"); f.classList.toggle("live", live); f.lastChild.textContent = live ? "Live, updated " + new Date(lastOk).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Prices: " + stamp(DATA.at); }
 async function refresh() {
   try {
     const from = market.BTC.t.at(-1), raw = {}, base = "https://data-api.binance.vision/api/v3/klines?interval=4h&limit=1000&symbol=";
     await Promise.all(COINS.map(async c => { raw[c] = []; for (let s = from; ;) { const r = await fetch(`${base}${c}USDT&startTime=${s}`); if (!r.ok) throw 0; const j = await r.json(); raw[c].push(...j.map(x => [x[0], +x[1], +x[2], +x[3], +x[4], +x[7]])); if (j.length < 1000) return; s = j.at(-1)[0] + 1; } }));
-    market = extend(market, raw); compute(); live = true; lastOk = Date.now(); status(); if (!$("dlg").open) draw();
-  } catch { live = false; status(); }
+    market = extend(market, raw); same = false; compute(); live = true; lastOk = Date.now(); status(); if (!$("dlg").open) draw();
+  net(true); } catch { live = false; status(); net(false); }
 }
 for (const [k, f] of [["ba", "a"], ["bb", "bo"], ["br", "brd"]]) $(k).onchange = e => { save[f] = e.target.value; keep(); battles(); };
 $("jbot").onchange = e => { save.j = e.target.value; keep(); journal(); };
 $("bet").onchange = e => { save.bet = e.target.value; keep(); month(); };
 $("round").onchange = e => { round = e.target.value; chosen = true; month(); };
 for (const k of ["sort", "show"]) $(k).onchange = e => { save[k] = e.target.value; keep(); strategies(); };
-$("q").oninput = () => strategies(); $("tokf").onsubmit = token;
+$("q").oninput = () => strategies(); $("tokf").onsubmit = token; const net = ok => { $("tokf").hidden = !ok; $("toknet").hidden = ok; };
 document.addEventListener("click", e => {
   const sh = e.target.closest("[data-sheet]"); if (sh) return void ($("sheet").hidden = sh.dataset.sheet === "0" || !$("sheet").hidden); if (e.target.closest("#sheet a, #tabs a")) $("sheet").hidden = true;
   const t = e.target.closest("button"); if (e.target === $("dlg")) return $("dlg").close(); if (!t) return; const d = t.dataset;
-  if (t.id === "dx") $("dlg").close(); else if (d.learn) lesson(d.learn); else if (d.lc) lesson(shown[0], d.lc); else if (d.lv !== undefined) { save.lv = d.lv; keep(); picks(); } else if (d.try) { $("dlg").close(); $("mway").value = d.try; $("mcoin").value = shown[1]; rules(); location.hash = "practice"; } else if (d.half) sell(d.half, .5); else if (d.all) sell(d.all, 1); else if (d.b) info(d.b);
+  if (t.id === "dx") $("dlg").close(); else if (d.learn) lesson(d.learn); else if (d.lc) lesson(shown[0], d.lc); else if (d.lv !== undefined) { save.lv = d.lv; keep(); picks(); } else if (d.try) { $("dlg").close(); $("mway").value = d.try; $("mcoin").value = shown[1]; rules(); location.hash = "practice"; } else if (d.undo) undo(d.undo); else if (d.half) sell(d.half, .5); else if (d.all) sell(d.all, 1); else if (d.b) info(d.b);
   else if (d.duel) { [save.a, save.bo] = d.duel === "?" ? twoRandom() : d.duel.split("|"); keep(); battles(); }
   else if (d.ltab) { save.lab = d.ltab; keep(); lab(); }
   else if (d.quit) { save.quit = +d.quit; keep(); $("quit").innerHTML = quitBox(t.closest("[data-of]").dataset.of); }
@@ -559,6 +585,7 @@ document.addEventListener("click", e => {
 });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
 let wide = innerWidth, timer; addEventListener("resize", () => { if (innerWidth === wide) return; wide = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 150); });
-compute(); status(); draw(); refresh(); setInterval(() => document.hidden || refresh(), 60e3); document.addEventListener("visibilitychange", () => document.hidden || refresh());
+hot?.ready?.(d => { for (const i of kept) if (typeof d?.[i] === "string") $(i).value = d[i]; rules(); if (view() === "strategies") strategies(); });
+compute(); status(); draw(); refresh(); setInterval(() => { if (document.hidden) return; refresh(); sync(); }, 60e3); document.addEventListener("visibilitychange", () => document.hidden || refresh());
 }
 </script></body></html>
