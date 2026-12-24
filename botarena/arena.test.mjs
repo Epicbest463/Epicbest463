@@ -88,3 +88,10 @@ test("trade log adds up: one entry per finished trade, and its profits match the
     if (!r.on) assert.ok(Math.abs(T.reduce((x, y) => x + y[2], 0) - (r.net - 50)) < 1e-6);
   }
 });
+test("30-Day Race: the whole pot is traded again, one coin at a time, and nothing peeks ahead", () => {
+  const n = 12, mk = (o, c) => ({ n, t: [], o, c }), one = Array(n).fill(1), M = Object.fromEntries(e.COINS.map(c => [c, mk(one, one)])), up = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2], dbl = [1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2];
+  M.BTC = mk(up, up); M.ETH = mk(dbl, dbl); const S = { BTC: [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0], ETH: [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0] }, r = e.wallet(M, c => S[c] || Array(n).fill(0), 0, n, "none");
+  assert.deepEqual(r.trail, [{ c: "BTC", in: 1, out: 5, from: 100, to: 200 }, { c: "ETH", in: 5, out: 9, from: 200, to: 400 }]); assert.equal(r.net, 400); assert.equal(r.open, null); assert.equal(r.curve.length, n + 1);
+  assert.equal(e.wallet(M, () => Array(n).fill(0), 0, n).net, 100);
+  const g = e.signals100(m, get); for (const id of ["crash", "turtle", "rsi", "dca"]) { const x = e.wallet(m, c => g(id, c), 700, 880, "fomo", id === "dca"), y = e.wallet(m, c => g(id, c), 700, 790, "fomo", id === "dca"); assert.deepEqual(x.curve.slice(0, 91), y.curve); for (let i = 1; i < x.trail.length; i++) assert.equal(x.trail[i].from, x.trail[i - 1].to); }
+});

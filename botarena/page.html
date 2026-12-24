@@ -70,7 +70,7 @@ footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
 </style></head><body>
 <header class="band">
  <div class="top"><div class="logo"><svg class="i"><use href="#i-bot"/></svg>Bot arena</div>
- <nav aria-label="Pages"><a href="#today">Today</a><a href="#arena">Arena</a><a href="#hundred">The 100 Test</a><a href="#thousand">The 1,000 Test</a><a href="#memes">Meme coins</a><a href="#coach">Coach</a><a href="#you">My account</a></nav>
+ <nav aria-label="Pages"><a href="#today">Today</a><a href="#arena">Arena</a><a href="#hundred">The 100 Test</a><a href="#thousand">The 1,000 Test</a><a href="#month">30-Day Race</a><a href="#memes">Meme coins</a><a href="#coach">Coach</a><a href="#you">My account</a></nav>
  <div class="feed" id="feed" role="status"><i></i><span>Loading</span></div></div>
  <h1 id="title">60 bots, fake money, real prices</h1><div class="keys" id="keys"></div>
 </header>
@@ -96,6 +96,14 @@ footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
  <h2 id="wk"></h2><p class="note" id="wknote" style="margin-top:6px"></p><div id="wklist" style="margin-top:14px"></div>
  <div class="two" style="margin-top:44px"><div id="grand"></div><div><h2>What counts as proof</h2><ol><li>It makes money on average across the 1,000 tests, after fees.</li><li>It beats the best of 100 random bots in the same tests.</li><li>It keeps making money live, on prices nobody has seen, for at least 8 weeks.</li></ol><p class="note">Winning a lot of tests is not enough. RSI Classic wins the most and still loses money, because its losses are bigger than its wins.</p><h3 style="margin-top:22px">Past weeks</h3><ul class="log" id="wkold"></ul></div></div>
  <h2 style="margin-top:44px">All 100 strategies in the 1,000 tests</h2><div class="scroll" style="margin-top:12px"><table><thead><tr><th>Strategy</th><th>Money per test</th><th>Won</th><th>Sat out</th></tr></thead><tbody id="kall"></tbody></table></div><div id="kallmore"></div>
+</section>
+<section id="month" class="band" hidden style="padding-top:26px">
+ <h2>One pot, traded again and again</h2><p class="note" style="margin-top:6px">Every strategy starts with one fake $100. It puts the whole pot into one coin, and when it sells, everything it has goes into the next trade. So $100 can turn into $114, and then all $114 gets traded. Losses carry over too. After 30 days, everyone starts again with $100.</p>
+ <div class="tools" style="padding-bottom:4px"><label>Round<select id="round"></select></label></div><p class="note" id="mstate" role="status"></p>
+ <div class="chart" id="mchart" style="margin-top:14px"></div><p class="note" id="mchartnote" style="margin-top:10px"></p>
+ <h2 style="margin-top:44px" id="mlisthead"></h2><p class="note" style="margin:6px 0 12px">Press a strategy to follow its money from trade to trade.</p><div id="mlist"></div><div id="mlistmore"></div>
+ <h2 style="margin-top:44px">Do winners keep winning?</h2><p id="mnext" style="margin-top:8px;max-width:70ch"></p>
+ <h2 style="margin-top:44px">Best over 24 past rounds</h2><p class="note" id="mformnote" style="margin-top:6px"></p><div class="scroll" style="margin-top:12px"><table class="cmp"><thead><tr><th>Strategy</th><th>Average ending</th><th>Rounds with profit</th><th>1st places</th><th>Best</th><th>Worst</th></tr></thead><tbody id="mform"></tbody></table></div><div id="mformmore"></div>
 </section>
 <section id="memes" class="band" hidden style="padding-top:24px">
  <h2>Normal trading or meme coins?</h2><p class="note" id="mrnote" style="margin-top:6px"></p><div id="mrace" style="margin-top:14px"></div>
@@ -188,16 +196,14 @@ function spark(v) {
   v = thin(v, 60); const a = Math.min(...v, 50), z = Math.max(...v, 50), y = q => 41 - (q - a) / (z - a || 1) * 38, x = i => i / Math.max(1, v.length - 1) * 200;
   return `<svg class="spark" viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${y(50)}H200" stroke="var(--ghost)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="${path(v, x, y)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
-function race() {
-  const el = $("race"), { res } = board(), w = save.win, wide = Math.max(300, el.clientWidth), tall = wide < 600 ? 300 : 400, [a, z] = W[w];
-  if (z - a < 2) { el.innerHTML = `<div class="call" style="background:var(--panel);color:var(--ink)"><h2>Live practice ${Date.now() < START ? "starts " + stamp(START) : "has just started"}</h2><p>The first lines appear here once two 4-hour candles have finished. Until then, look at the recent test.</p></div>`; $("racenote").textContent = ""; return; }
-  const list = BOTS.map(b => ({ b, v: thin(res[b.id][w].curve, 140) })), top = BOTS.filter(b => b.family !== "Yardsticks").sort((p, q) => res[q.id][w].net - res[p.id][w].net)[0];
-  const all = list.flatMap(l => l.v), lo = w === "past" ? 0 : Math.max(0, Math.min(...all) * .98), hi = Math.max(...all, 52) * 1.03, R = wide < 600 ? 108 : 150, n = list[0].v.length;
+function plot(el, list, L, H, base, zero, a, z, pick) {
+  const wide = Math.max(300, el.clientWidth), tall = wide < 600 ? 300 : 400;
+  const all = list.flatMap(l => l.v), lo = zero ? 0 : Math.max(0, Math.min(...all) * .98), hi = Math.max(...all, base * 1.04) * 1.03, R = wide < 600 ? 108 : 150, n = list[0].v.length;
   const x = i => 38 + i / (n - 1) * (wide - 38 - R), y = q => 12 + (1 - (q - lo) / (hi - lo)) * (tall - 42), raw = (hi - lo) / 6, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(s => s * mag >= raw) * mag;
   let g = ""; for (let q = Math.ceil(lo / step) * step; q < hi; q += step) g += `<path d="M38 ${y(q)}H${wide - R}" stroke="var(--line)"/><text x="32" y="${y(q) + 4}" text-anchor="end">$${+q.toFixed(1)}</text>`;
-  const line = (l, c, s) => `<path d="${path(l.v, x, y)}" fill="none" stroke="${c}" stroke-width="${s}" stroke-linejoin="round"/>`, L = list.find(l => l.b === top), H = list.find(l => l.b.id === "hold");
-  const ends = [[L.v.at(-1), top.name], [50, "Your $50"], [H.v.at(-1), "Just Hold"]].map(([v, s]) => ({ y: y(v), s })).sort((p, q) => p.y - q.y); for (let i = 1; i < 3; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 18);
-  el.innerHTML = `<svg viewBox="0 0 ${wide} ${tall}" height="${tall}" role="img" aria-label="Value of all ${BOTS.length} accounts over time. ${esc(top.name)} leads with ${usd(res[top.id][w].net)}. Just Hold ends at ${usd(res.hold[w].net)}.">${g}${list.filter(l => l !== L && l !== H).map(l => line(l, "var(--ghost)", 1)).join("")}<path d="M38 ${y(50)}H${wide - R}" stroke="var(--ink)" stroke-dasharray="5 5"/>${line(H, "var(--ink)", 2)}${line(L, "var(--hot)", 3)}${ends.map(e => `<text x="${wide - R + 8}" y="${e.y + 4}" style="fill:var(--ink)">${esc(e.s)}</text>`).join("")}<text x="38" y="${tall - 6}">${day(market.BTC.t[a])}</text><text x="${wide - R}" y="${tall - 6}" text-anchor="end">${day(market.BTC.t[z - 1])}</text><g id="hov"></g></svg><div class="tip" hidden></div>`;
+  const line = (l, c, s) => `<path d="${path(l.v, x, y)}" fill="none" stroke="${c}" stroke-width="${s}" stroke-linejoin="round"/>`;
+  const ends = [[L.v.at(-1), L.b.name], [base, "Your $" + base], [H.v.at(-1), "Just Hold"]].map(([v, s]) => ({ y: y(v), s })).sort((p, q) => p.y - q.y); for (let i = 1; i < 3; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 18);
+  el.innerHTML = `<svg viewBox="0 0 ${wide} ${tall}" height="${tall}" role="img" aria-label="Value of ${list.length} accounts over time. ${esc(L.b.name)} leads with ${usd(L.v.at(-1))}. Just Hold ends at ${usd(H.v.at(-1))}.">${g}${list.filter(l => l !== L && l !== H).map(l => line(l, "var(--ghost)", 1)).join("")}<path d="M38 ${y(base)}H${wide - R}" stroke="var(--ink)" stroke-dasharray="5 5"/>${line(H, "var(--ink)", 2)}${line(L, "var(--hot)", 3)}${ends.map(e => `<text x="${wide - R + 8}" y="${e.y + 4}" style="fill:var(--ink)">${esc(e.s)}</text>`).join("")}<text x="38" y="${tall - 6}">${day(market.BTC.t[a])}</text><text x="${wide - R}" y="${tall - 6}" text-anchor="end">${day(market.BTC.t[z - 1])}</text><g id="hov"></g></svg><div class="tip" hidden></div>`;
   const svg = el.firstChild, tip = el.lastChild; let cur;
   svg.onpointermove = ev => {
     const r = svg.getBoundingClientRect(), k = wide / r.width, mx = (ev.clientX - r.left) * k, my = (ev.clientY - r.top) * k, i = Math.max(0, Math.min(n - 1, Math.round((mx - 38) / (wide - 38 - R) * (n - 1))));
@@ -206,7 +212,13 @@ function race() {
     tip.hidden = false; tip.textContent = `${cur.b.name}: ${usd(cur.v[i])}, ${day(market.BTC.t[a + Math.round(i / (n - 1) * (z - 1 - a))])}`;
     tip.style.left = Math.max(0, Math.min(wide - tip.offsetWidth, x(i) + 12)) + "px"; tip.style.top = Math.max(0, y(cur.v[i]) - 42) + "px";
   };
-  svg.onpointerleave = () => { tip.hidden = true; $("hov").innerHTML = ""; }; svg.onclick = () => cur && open(cur.b.id);
+  svg.onpointerleave = () => { tip.hidden = true; $("hov").innerHTML = ""; }; svg.onclick = () => cur && pick(cur.b.id);
+}
+function race() {
+  const el = $("race"), { res } = board(), w = save.win, wide = Math.max(300, el.clientWidth), tall = wide < 600 ? 300 : 400, [a, z] = W[w];
+  if (z - a < 2) { el.innerHTML = `<div class="call" style="background:var(--panel);color:var(--ink)"><h2>Live practice ${Date.now() < START ? "starts " + stamp(START) : "has just started"}</h2><p>The first lines appear here once two 4-hour candles have finished. Until then, look at the recent test.</p></div>`; $("racenote").textContent = ""; return; }
+  const list = BOTS.map(b => ({ b, v: thin(res[b.id][w].curve, 140) })), top = BOTS.filter(b => b.family !== "Yardsticks").sort((p, q) => res[q.id][w].net - res[p.id][w].net)[0];
+  plot(el, list, list.find(l => l.b === top), list.find(l => l.b.id === "hold"), 50, w === "past", a, z, open);
   $("racenote").textContent = `Each line is one bot's average account. Move over the chart to see names, or press a line to open the bot. The luckiest of ${BOTS.length} random traders ${w === "live" ? "is only worked out for the past tests" : "ended at " + usd(board().bar[w])}.`;
 }
 function priceChart(el, b, a, z, marks = []) {
@@ -284,7 +296,7 @@ function today() {
   $("winnote2").textContent = pd.days ? `${pd.days} full ${pd.days === 1 ? "day" : "days"} counted. Ties share it. Wild bots win more days, so look at the total too.` : "Each day, the bot with the biggest gain gets a point.";
   $("wins").innerHTML = board1.slice(0, 5).map(([id, n]) => `<li style="position:relative"><b style="width:1.6em">${board1.findIndex(x => x[1] === n) + 1}</b>${tile(bot(id))}<span><button class="open" style="font-size:15px" data-b="${id}">${esc(bot(id).name)}</button><span class="bar" style="display:block;height:8px;margin:5px 0 0"><i style="width:${n / most * 100}%"></i></span></span><time style="color:var(--ink)"><b style="font-size:17px">${n} ${n === 1 ? "win" : "wins"}</b><br>${usd(res[id].live.net)} total</time></li>`).join("");
   const rows = (memo.hfomo ||= hundred(market, get, "fomo")).rows, won = rows.filter(r => r.avg > 0).length, good = HUNDRED.filter(b => proven(R[b.id])).length, k = lastDone(market.BTC), want = ok.map(b => [b.name, COINS.filter(c => get(b.id, c)[k] > 0)]).filter(x => x[1].length).map(([n, c]) => `${n} is holding ${c.join(", ")}`), mr = memeRace();
-  $("stand").innerHTML = go("hundred", "The 100 Test", `${won} of 100 strategies made money`, "100 past tests each") + go("thousand", "The 1,000 Test", `${good} of 100 strategies made money`, "The harder test, on more coins") + go("memes", "Meme coins", `${signed(mr.meme)} per $100, normal trading ${signed(mr.normal)}`, mr.live ? "Live results so far" : "Past results. Live ones come next") + go("coach", "Coach", want.length ? want.join(". ") : "Wait. Nothing to buy right now.", "What the bots on trial are doing, with fake money") + go("how", "Other AI bots", "5 or 6 of 32 results made money", "Public contests with real AIs");
+  $("stand").innerHTML = go("hundred", "The 100 Test", `${won} of 100 strategies made money`, "100 past tests each") + go("thousand", "The 1,000 Test", `${good} of 100 strategies made money`, "The harder test, on more coins") + go("month", "30-Day Race", raceLine(), "One $100 pot, traded again and again") + go("memes", "Meme coins", `${signed(mr.meme)} per $100, normal trading ${signed(mr.normal)}`, mr.live ? "Live results so far" : "Past results. Live ones come next") + go("coach", "Coach", want.length ? want.join(". ") : "Wait. Nothing to buy right now.", "What the bots on trial are doing, with fake money") + go("how", "Other AI bots", "5 or 6 of 32 results made money", "Public contests with real AIs");
   document.querySelectorAll("#yd .open,#wins .open,#trial .open").forEach(e => e.parentNode.style.position = "relative");
 }
 // Plain-English read of any 4-hour chart. Uses finished candles only (k = last finished).
@@ -386,6 +398,36 @@ function test1000() {
 let memeNow = {}, memeAt = 0;
 const ago = ms => ms < 36e5 ? `${Math.max(1, Math.round(ms / 6e4))} min` : ms < 1728e5 ? `${Math.round(ms / 36e5)} hours` : ms < 31557e6 ? `${Math.round(ms / 864e5)} days` : `${(ms / 31557e6).toFixed(1)} years`, short = x => "$" + (x >= 1e9 ? (x / 1e9).toFixed(1) + "B" : x >= 1e6 ? (x / 1e6).toFixed(1) + "M" : x >= 1e3 ? Math.round(x / 1e3) + "K" : Math.round(x));
 const memeWorth = c => { const q = memeNow[c.token], put = 100 - FEES.fomo(100), w = put * (c.pool / 2) / (c.pool / 2 + put); if (!q) return null; const onSite = c.dex === "pump-fun" && !(q.pool > 500); return !onSite && q.pool !== null && q.pool < 500 ? 0 : memeSell(w * q.price / c.price, onSite ? c.pool * Math.sqrt(q.price / c.price) : q.pool ?? c.pool * Math.sqrt(q.price / c.price)); };
+let round = "";
+const mday = i => { const t = market.BTC.t; return new Date(t[0] + i * H4).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }); };
+function money(x, live) {
+  const T = x.trail, cut = T.slice(-14), chip = (v, base) => `<b class="${tone(v - base)}">${usd(v)}</b>`;
+  const steps = cut.map(t => `<li><span><b>${t.c}</b> <span class="note">${mday(t.in)}${t.out - t.in >= 6 ? ` to ${mday(t.out)}` : ""}</span></span><time><span class="note">${usd(t.from)} became </span>${chip(t.to, t.from)}</time></li>`).join("");
+  return `<p>${esc(x.b.about)}</p>${T.length > 14 ? `<p class="note" style="margin-top:8px">Its last 14 trades of ${T.length}:</p>` : ""}<ul class="log">${steps}${x.open ? `<li><span><b>${x.open.c}</b> <span class="note">since ${mday(x.open.in)}, ${live ? "still open" : "open when the round ended"}</span></span><time><span class="note">${usd(x.open.from)} is now </span>${chip(x.net, x.open.from)}</time></li>` : ""}${T.length || x.open ? "" : `<li>${live ? "No trades yet. It still has its $100." : "It never traded, so it kept its $100."}</li>`}</ul><p class="note" style="margin-top:8px">Paid ${usd(x.fees)} in fees.</p>${LESSONS[x.b.id] ? `<button data-learn="${x.b.id}" style="margin-top:10px">Teach me this method</button>` : ""}`;
+}
+function raceLine() { const R = memo.races ||= races(market, get), x = R.live[0] || R.past[0], w = winner(x), run = R.live.length && x.z - x.a < MONTH; return w ? `${esc(w.b.name)} ${run ? "leads with" : "won the last past round with"} ${usd(w.net)}` : run ? "Nobody is above $100 yet" : "Nobody made money last round"; }
+function month() {
+  const R = memo.races ||= races(market, get), F = memo.form ||= raceForm(R.past), names = [...R.live.map(x => ["L" + x.r, `Round ${x.r}, live from ${mday(x.a)}`]), ...R.past.map((x, i) => ["P" + i, `Past: ${mday(x.a)} to ${mday(x.z)}`])];
+  if (!names.some(n => n[0] === round)) round = names[0][0];
+  $("round").innerHTML = names.map(([k, n]) => `<option value="${k}">${n}</option>`).join(""); $("round").value = round;
+  const live = round[0] === "L", x = live ? R.live.find(q => "L" + q.r === round) : R.past[+round.slice(1)], w = winner(x), running = live && x.z - x.a < MONTH, d = Math.min(30, Math.floor((x.z - x.a) / 6) + (running ? 1 : 0)), up = x.rows.filter(q => q.net > STAKE100 + 1e-9).length, end = RACE_FROM + (x.r || 1) * 30 * 864e5;
+  $("title").textContent = w ? `${w.b.name} ${running ? "leads with" : "won with"} ${usd(w.net)}` : running ? "Nobody is above $100 yet" : "Nobody made money in this round";
+  $("keys").innerHTML = [[running ? `Day ${d}` : live ? "Finished" : "Past round", running ? "of 30" : `${mday(x.a)} to ${mday(x.z)}`], [`${up} of 100`, running ? "strategies are above $100" : "strategies made money"], [usd(x.hold.net), "if you just held all 8 coins"], [usd(x.luck), "luckiest of 100 random bots"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
+  $("mstate").textContent = R.live.length ? running ? `Fake money, real new prices. This round ends ${mday(x.z + MONTH - (x.z - x.a))}.` : live ? "This live round is finished. The next one started right away." : "This is a replay on old prices. Pick the live round to see the real race." : `The first live round starts ${stamp(RACE_FROM)}. Until then, look at how past rounds went.`;
+  if (x.z - x.a >= 2) {
+    const H = { b: { id: "hold", name: "Just Hold" }, v: thin(x.hold.curve, 140) }, list = [...x.rows.map(q => ({ b: q.b, v: thin(q.curve, 140) })), H];
+    plot($("mchart"), list, list[0], H, 100, false, x.a, x.z, id => { const e = document.querySelector(`#mlist [data-m="${id}"]`); if (e) { e.open = true; e.scrollIntoView({ block: "center" }); } else if (id !== "hold") { full.mlist = 1; month(); const e = document.querySelector(`#mlist [data-m="${id}"]`); e.open = true; e.scrollIntoView({ block: "center" }); } });
+    $("mchartnote").textContent = "Each line is one strategy's pot. Press a line to follow its money.";
+  } else { $("mchart").innerHTML = ""; $("mchartnote").textContent = "The chart appears after two 4-hour candles."; }
+  $("mlisthead").textContent = running ? "Who has the most right now" : "Final ranking";
+  const was = new Set([...document.querySelectorAll("#mlist details[open]")].map(q => q.dataset.m));
+  $("mlist").innerHTML = cutTo("mlist", x.rows, 15).map(q => `<details class="row" data-m="${q.b.id}"${was.has(q.b.id) ? " open" : ""}><summary><span class="note">${x.rows.findIndex(y => Math.abs(y.net - q.net) < 1e-9) + 1}</span>${tile(q.b)}<span class="nm"><b>${esc(q.b.name)}</b>${maker(q.b)}</span><span class="n">${q.trail.length + (q.open ? 1 : 0)}<small>trades</small></span><span class="n av">${q.open ? q.open.c : "Cash"}<small>${running ? "holds now" : "at the end"}</small></span><span class="n ${tone(q.net - STAKE100)}">${usd(q.net)}<small>${pct(q.net / STAKE100 - 1)}</small></span></summary><div class="more">${money(q, running)}</div></details>`).join("");
+  const N = F.next, ok = N.filter(q => q.then > STAKE100 + 1e-9).length, avg = f => N.reduce((p, q) => p + f(q), 0) / N.length, plus = F.bots.filter(b => b.avg > STAKE100).length;
+  $("mnext").innerHTML = `<b>Usually not.</b> We checked ${N.length} past winners. In the month they won, they ended with ${usd(avg(q => q.won))} on average. In the very next month, the same strategies ended with <b class="${tone(avg(q => q.then) - 100)}">${usd(avg(q => q.then))}</b>, and only ${ok} of ${N.length} made money. So one great month is mostly luck. Look for a strategy that does well round after round.`;
+  if (ok > N.length / 2) $("mnext").firstChild.textContent = "Sometimes.";
+  $("mformnote").textContent = `${plus ? `${plus} of 100 strategies ended above $100 on average.` : "None of the 100 strategies ended above $100 on average."} Just holding ended with ${usd(F.hold)}. Each round here starts fresh with $100.`;
+  $("mform").innerHTML = cutTo("mform", F.bots, 10).map(q => `<tr><td><button class="open" ${LESSONS[q.b.id] ? "data-learn" : "data-k"}="${q.b.id}">${esc(q.b.name)}</button></td><td class="${tone(q.avg - 100)}"><b>${usd(q.avg)}</b></td><td>${q.up} of ${RACE_ROUNDS}</td><td>${q.firsts}</td><td>${usd(q.best)}</td><td>${usd(q.worst)}</td></tr>`).join("");
+}
 function memeRace() { const M = memeStats(MEMES.batches.flatMap(b => b.coins), "h12"), S = memeStats(MEMES.past?.coins || [], "h12"); return { live: !!M.n, meme: M.n ? M.avg : S.avg, normal: normalPerDay(days100) ?? HUNDRED.reduce((s, b) => s + THOUSAND.res[b.id].avg, 0) / HUNDRED.length / 30 }; }
 function memes() {
   daily(); const all = MEMES.batches.flatMap(b => b.coins), done = MEMES.batches.filter(b => b.coins.some(c => c.res)), M = memeStats(all, "h12"), P = MEMES.past?.coins || [], S = Object.fromEntries(MEME_WAYS.map(w => [w.id, memeStats(P, w.id)])), liveN = normalPerDay(days100), { normal, meme } = memeRace(), from = M.n ? `${M.n} coins, ${done.length} ${done.length === 1 ? "batch" : "batches"}` : `${S.h12.n} coins that already graduated`, b = MEMES.batches.at(-1), enough = done.length >= 14 && days100.days >= 14;
@@ -491,12 +533,12 @@ function open(id, coin) {
   <div class="scroll"><table><thead><tr><th>Coin</th><th>Ended with</th><th>Trades won</th><th>Fees paid</th><th>Worst drop</th></tr></thead><tbody>${list.map(([c, a]) => `<tr><td><button data-dc="${c}" aria-pressed="${c === coin}">${c}</button></td><td class="${tone(a.net - STAKE)}">${usd(a.net)}</td><td>${a.wins} of ${a.done}</td><td>${usd(a.fees)}</td><td>${Math.round(a.dd * 100)}%</td></tr>`).join("")}</tbody></table></div>`;
   if (!$("dlg").open) $("dlg").showModal(); priceChart($("dchart"), market[coin], ...W[w], list.find(x => x[0] === coin)[1].marks);
 }
-const VIEWS = ["today", "arena", "hundred", "thousand", "memes", "coach", "you", "how"], TITLES = { coach: "Learn a method, then practice it", you: "Can you beat the bots?", how: "How the testing works" }, view = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
+const VIEWS = ["today", "arena", "hundred", "thousand", "month", "memes", "coach", "you", "how"], TITLES = { coach: "Learn a method, then practice it", you: "Can you beat the bots?", how: "How the testing works" }, view = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 function draw() {
   const v = view(); for (const x of VIEWS) $(x).hidden = x !== v; document.querySelectorAll("nav a").forEach(a => a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("tools").hidden = v !== "arena"; if (TITLES[v]) { $("title").textContent = TITLES[v]; $("keys").innerHTML = ""; }
   const tab = document.querySelector("nav a[aria-current]"), bar = tab?.parentNode; if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = tab.offsetLeft - bar.offsetLeft - 60;
-  if (v === "today") today(); if (v === "arena") { head(); race(); costs(); fams(); cards(); } if (v === "hundred") test100(); if (v === "thousand") test1000(); if (v === "memes") memes(); if (v === "coach") { picks(); radar(); coach(); cost(); } if (v === "you") mine();
+  if (v === "today") today(); if (v === "arena") { head(); race(); costs(); fams(); cards(); } if (v === "hundred") test100(); if (v === "thousand") test1000(); if (v === "month") month(); if (v === "memes") memes(); if (v === "coach") { picks(); radar(); coach(); cost(); } if (v === "you") mine();
 }
 function status() { const f = $("feed"); f.classList.toggle("live", live); f.lastChild.textContent = live ? "Live, updated " + new Date(lastOk).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Saved prices from " + stamp(DATA.at); }
 async function refresh() {
@@ -507,6 +549,7 @@ async function refresh() {
   } catch { live = false; status(); }
 }
 $("cal").onchange = e => { save.cal = e.target.value; keep(); calendar(); };
+$("round").onchange = e => { round = e.target.value; month(); };
 $("fam").onchange = e => { save.fam = e.target.value; keep(); cards(); };
 for (const k of ["win", "set", "fee", "sort", "look", "hsort", "hshow"]) { $(k).value = save[k]; $(k).onchange = e => { save[k] = e.target.value; keep(); draw(); }; }
 $("q").oninput = cards; $("amt").value = save.amt; $("amt").oninput = e => { save.amt = e.target.value; keep(); cost(); }; $("tokf").onsubmit = token;

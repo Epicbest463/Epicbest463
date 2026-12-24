@@ -26,3 +26,7 @@ if (e.fullDays(Date.now())) {
 const h = e.hundred(m, get, fee), line = r => `${r.b.name} (${r.won}/100 tests, ${r.avg.toFixed(2)} avg, live $${r.live.toFixed(2)})`;
 console.log(`\nTHE 100 TEST ($100 each): best past ${[...h.rows].sort((a, b) => b.won - a.won).slice(0, 5).map(line).join("; ")} | luckiest random ${h.luck}/100 | Just Hold ${line(h.hold)} | made money on average: ${h.rows.filter(r => r.avg > 0).map(line).join("; ") || "none"}`);
 if (h.began) console.log("THE 100 TEST LIVE, top 5:", [...h.rows].sort((a, b) => b.live - a.live).slice(0, 5).map(line).join("; "), "| above $100:", h.rows.filter(r => r.live > 100).length, "of 100");
+
+const R = e.races(m, get), rl = R.live[0], F = e.raceForm(R.past), pot = x => `${x.b.name} $${x.net.toFixed(2)} (${x.trail.map(t => `${t.c} $${t.from.toFixed(0)}>$${t.to.toFixed(0)}`).join(", ") || "no finished trades"}${x.open ? `, holds ${x.open.c}` : ""})`;
+console.log(`\n30-DAY RACE (one $100 pot, all of it traded again): ${rl ? `live round ${rl.r}, day ${Math.min(30, Math.ceil((rl.z - rl.a) / 6))} of 30: ${rl.rows.slice(0, 3).map(pot).join("; ")} | above $100: ${rl.rows.filter(x => x.net > 100).length} of 100 | Just Hold $${rl.hold.net.toFixed(2)} | luckiest random $${rl.luck.toFixed(2)}` : `first live round starts ${new Date(e.RACE_FROM).toISOString()}`}`);
+console.log(`30-DAY RACE, past winners the month after: ${F.next.filter(x => x.then > 100).length} of ${F.next.length} made money`);
