@@ -69,3 +69,10 @@ goes in each, with FOMO-style fees and the price drop from selling into a small 
 as losing the $100. `node memes.mjs past` tests coins that graduated 13 to 60 hours ago, dead ones included.
 Results live in `memes.json`: commit it, because past batches can't be rebuilt. The free price service is slow
 (about 30 requests a minute), so a run takes a few minutes. Prices: GeckoTerminal and DexScreener.
+
+## Pages
+
+Today (opens first: what is on trial, daily winners, where every test stands, profit calendar), Arena, The 100 Test,
+The 1,000 Test, Meme coins, Coach, My account, and How it works (footer link). The coin and fee choices only change the
+Arena. Every other page always uses all 8 coins and the small-trade FOMO fees, so numbers can't change by accident.
+Losing bots stay on the site: hiding them would make the winners look better than they are.
