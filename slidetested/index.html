@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SlideTested: free AI slide makers for school</title>
-<meta name="claude:search" content="Draft home page for SlideTested, a website that will test free AI slide makers on the same school project. Shows the test prompt with a copy button, how points are given, tools waiting to be tested, and a checklist for checking AI slides before handing them in. Yellow page with a drawn slide marked up in red pen.">
+<title>SlideTested: AI slide makers for small businesses</title>
+<meta name="claude:search" content="Draft home page for SlideTested, a website that will test AI slide makers on the same small business sales presentation. Shows the test prompt with a copy button, how points are given, tools waiting to be tested, and a checklist for checking AI slides before sending them to a customer. Yellow page with a drawn lawn care slide marked up in red pen.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="One school project, given to every free AI slide maker. See how the test works and check your own AI slides before you hand them in.">
+<meta name="description" content="One sales presentation, given to every AI slide maker. See how the test works and check your own AI slides before a customer sees them.">
 <!-- Draft: remove this line when the site is ready for search engines. -->
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@700&family=Familjen+Grotesk:wght@700&display=swap">
@@ -73,18 +73,18 @@ footer{padding-block:36px}
 <main>
 <div class="in hero">
 <div>
-<h1>Which free AI slide maker is good enough for school?</h1>
-<p>We're giving each one the same school project. Then we'll show you the slides it made, the facts it got wrong and what the free plan wouldn't let us do.</p>
+<h1>Which AI slide maker is good enough to show a customer?</h1>
+<p>We're giving each one the same small business sales presentation to make. Then we'll show you the slides, what it got wrong and whether the free plan is enough.</p>
 <p>The first tests haven't been run yet. Until then, you can use our checklist on your own slides.</p>
 <p><a class="go" href="#check">Check your slides</a></p>
 </div>
 <figure>
 <div class="slide">
-<b>The Dust Bowl</b>
-<ul><li>Drought hit the Great Plains in the 1930s</li><li>Farming had removed the grass that held the soil down</li><li>About <mark>2.5 million</mark> people left</li></ul>
-<div class="pen p1">Who says? Find a source</div>
-<div class="pen p2">Left where?</div>
-<svg class="land" viewBox="0 0 150 100" role="img" aria-label="A farmhouse with a dust cloud behind it"><rect width="150" height="100" fill="#f3c969"/><g fill="#b9803a"><circle cx="20" cy="58" r="26"/><circle cx="52" cy="42" r="30"/><circle cx="92" cy="38" r="33"/><circle cx="130" cy="54" r="28"/></g><path d="M0 74h150v26H0z" fill="#7a4a1e"/><path d="M58 56h36v24H58z" fill="#fff"/><path d="M53 57l23-17 23 17z" fill="#17215c"/><path d="M71 66h9v14h-9z" fill="#17215c"/></svg>
+<b>Our prices</b>
+<ul><li>Weekly mowing: <mark>$160</mark> a visit</li><li>Hedge trimming: $95 a visit</li><li>Trusted by <mark>200+ customers</mark></li></ul>
+<div class="pen p1">We told it $180!</div>
+<div class="pen p2">It made this up</div>
+<svg class="land" viewBox="0 0 150 100" role="img" aria-label="A lawn mower on striped grass in front of a house"><rect width="150" height="100" fill="#bfe3f5"/><path d="M84 28h52v36H84z" fill="#fff"/><path d="M78 30l32-22 32 22z" fill="#17215c"/><path d="M104 44h13v20h-13z" fill="#17215c"/><path d="M0 62h150v38H0z" fill="#3f8f3a"/><path d="M20 62h20L22 100H-8zM62 62h20l-4 38H48zM104 62h20l12 38h-30z" fill="#57ab4c"/><path d="M12 38l22 36" stroke="#17215c" stroke-width="4" stroke-linecap="round"/><path d="M30 68h36v14H30z" fill="#c3142d"/><path d="M40 59h16v9H40z" fill="#17215c"/><g fill="#17215c"><circle cx="35" cy="84" r="7"/><circle cx="62" cy="84" r="7"/></g></svg>
 </div>
 <figcaption>We drew this slide to show what we check. No AI tool made it.</figcaption>
 </figure>
@@ -93,13 +93,13 @@ footer{padding-block:36px}
 
 <section id="test"><div class="in">
 <div class="two">
-<div><h2>Every tool gets the same project</h2>
-<p>We paste in this exact prompt, use only the free plan and keep the first result. We don't fix anything before scoring it.</p>
-<p>We chose the Dust Bowl because its dates, places and causes are easy to look up.</p></div>
-<div class="prompt"><p id="prompt">Make an 8-slide presentation for a high school history class about what caused the Dust Bowl. Use short bullet points, add a picture to at least 3 slides, and list your sources on the last slide.</p>
+<div><h2>Every tool gets the same job</h2>
+<p>We paste in this exact prompt, start on the free plan and keep the first result. We don't fix anything before scoring it.</p>
+<p>Maple Fox Lawn Care is a business we made up. Its prices and details are in the prompt, so it's easy to see when a tool changes them or adds something that isn't true.</p></div>
+<div class="prompt"><p id="prompt">Make an 8-slide sales presentation for Maple Fox Lawn Care, a small lawn care company. It is for the manager of an apartment complex who needs weekly mowing. Use these prices: weekly mowing $180 per visit, hedge trimming $95 per visit, leaf cleanup $240 per visit. The company has 4 workers and has been open for 6 years. Use short bullet points, add a picture to at least 3 slides, and end with how to get started.</p>
 <button class="go" id="copy" type="button">Copy the prompt</button></div>
 </div>
-<h2 style="margin-top:56px">Wrong facts cost the most</h2>
+<h2 style="margin-top:56px">Wrong details cost the most</h2>
 <ul class="pts" id="pts"></ul>
 </div></section>
 
@@ -111,12 +111,12 @@ footer{padding-block:36px}
 <li><h3>Canva</h3><span>Not tested yet</span></li>
 <li><h3>Google Gemini</h3><span>Not tested yet</span></li>
 </ul>
-<p>Some AI tools have age limits or need a parent's permission. Check the tool's rules before you sign up.</p>
+<p>Free plans and prices change, so check the tool's own site before you sign up or pay.</p>
 </div></section>
 
 <section id="check"><div class="in two">
-<div><h2>Before you hand in AI slides</h2>
-<p>AI tools can make up facts and sources that look real. Go through this list first, whichever tool you used.</p></div>
+<div><h2>Before a customer sees your AI slides</h2>
+<p>AI tools can change your prices or make up reviews and promises. Go through this list first, whichever tool you used.</p></div>
 <fieldset class="checks" id="checks" aria-label="Checklist for your slides"></fieldset>
 </div></section>
 
@@ -130,14 +130,14 @@ footer{padding-block:36px}
 <footer><div class="in">SlideTested isn't connected to any of the tools it tests.</div></footer>
 <script>
 {
-const pts=[[8,'Correct facts','We look up each claim and open each source.'],[5,'Ready to present','Clear, readable slides that need little fixing.'],[5,'Really free','What you can edit, download and make again without paying.'],[2,'Easy to start','How long it takes to go from sign-up to finished slides.']];
+const pts=[[8,'Correct details','Your prices and facts stay the same, and nothing is made up.'],[5,'Ready to send','Clear, professional slides that need little fixing.'],[5,'Free plan is enough','What you can edit, download and make again without paying.'],[2,'Quick to make','Time from pressing the button to finished slides.']];
 document.getElementById('pts').innerHTML=pts.map(([n,t,d])=>`<li><div><h3>${t}</h3><span>${d}</span></div><div class="bar"><i style="width:${n*9}%"></i>${n} points</div></li>`).join('');
-const checks=['My teacher allows AI for this project.','I looked up every date, name and number.','I opened every source, and it says what the slide says.','I can explain each slide in my own words.','The pictures match the topic and don\'t show anything false.','I opened the downloaded file and nothing had moved or gone missing.'];
+const checks=['Every price is right.','My business name, phone number and email are right.','Every review, award and customer number is real.','I can keep every promise on the slides.','The pictures don\'t show work we didn\'t do as if it were ours.','I opened the downloaded file, and there\'s no watermark or missing part.'];
 const box=document.getElementById('checks');
 box.innerHTML=checks.map((c,i)=>`<label for="c${i}"><input type="checkbox" id="c${i}"><span>${c}</span></label>`).join('');
-let saved={};try{saved=JSON.parse(localStorage.getItem('slide-checks'))||{}}catch{}
+let saved={};try{saved=JSON.parse(localStorage.getItem('slide-checks-business'))||{}}catch{}
 for(const e of box.querySelectorAll('input'))e.checked=!!saved[e.id];
-box.addEventListener('change',e=>{saved[e.target.id]=e.target.checked;try{localStorage.setItem('slide-checks',JSON.stringify(saved))}catch{}});
+box.addEventListener('change',e=>{saved[e.target.id]=e.target.checked;try{localStorage.setItem('slide-checks-business',JSON.stringify(saved))}catch{}});
 const b=document.getElementById('copy');
 b.addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(document.getElementById('prompt').textContent);b.textContent='Copied'}
