@@ -135,3 +135,49 @@ test("the saved sums are exactly what the page used to work out itself", () => {
   for (const id of ["crash", "turtle", "dca"]) for (const w of ["past", "recent", "live"]) assert.equal(P.res[id][w].net, e.pool(e.COINS.map(c => e.account(big[c], g(id, c), c, ...W[w], "fomo", id === "dca"))).net);
   assert.equal(P.risk.crash.fall, e.risk(R.past.map(r => r.rows.find(q => q.b.id === "crash"))).fall);
 });
+// ---------- the shared simulator ----------
+const costOf = (c, fee = "fomo") => e.makeCosts(e.FEES[fee], fee === "none" ? 0 : e.slip(c)), near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-7, `${m}: ${a} and ${b}`);
+test("shared simulator: same money as the old account and the old race wallet, for all 100 strategies", () => {
+  const g = e.signals100(m, get), Q = e.HUNDRED;
+  for (const b of Q) { const week = b.id === "dca" ? 42 : 0;
+    for (const c of ["BTC", "DOGE"]) for (const fee of ["fomo", "major", "none"]) { const x = e.account(m[c], g(b.id, c), c, 600, 1400, fee, !!week), y = e.simPot([m[c]], [g(b.id, c)], [costOf(c, fee)], 600, 1400, { week }); near(x.net, y.net, b.id + c + fee); near(x.fees, y.fees, b.id); if (!week) assert.equal(x.done, y.trades.length, b.id); }
+    const x = e.wallet(m, c => g(b.id, c), 700, 1300, "fomo", !!week), y = e.simPot(e.COINS.map(c => m[c]), e.COINS.map(c => g(b.id, c)), e.COINS.map(c => costOf(c)), 700, 1300, { week });
+    near(x.net, y.net, "race " + b.id); assert.deepEqual(x.trail.filter(t => t.from > .5).map(t => [t.c, t.in, t.out]), y.trades.map(t => [e.COINS[t.k], t.in, t.out]), b.id); }
+});
+test("shared simulator: same trades as the Bot Lab, and it can't see the future", () => {
+  const mood = e.moods(m); let n = 0;
+  for (const s of [...e.CRASH_LIVE, { entry: ["jump", 6, 8], filter: "any", stop: .05, take: .12, max: 18 }, { entry: ["volume", 3, 1], filter: "up", stop: 0, take: 0, max: 6 }]) for (const c of e.COINS) {
+    const E = e.labEntry(s.entry, m[c]), f = e.labFilter(s.filter, m[c], m.BTC, mood), old = e.labTrades(s, m[c], m.BTC, mood, c, 400, 1400), T = e.simTrades(m[c], i => E[i] && (!f || f[i]), s, { a: 400, z: 1400, C: costOf(c) });
+    n += T.length; assert.deepEqual(T.map(t => [m[c].t[t.i], t.buy, +t.pl.toFixed(2), t.open]), old.map(t => [t.t, t.at, t.pl, t.open]), s.name + c);
+    const cut = { ...m[c], o: m[c].o.slice(0, 900), c: m[c].c.slice(0, 900) }, P = e.simTrades(cut, i => E[i] && (!f || f[i]), s, { a: 400, z: 900, C: costOf(c) }).filter(t => !t.open); assert.deepEqual(P, T.slice(0, P.length));
+  }
+  assert.ok(n > 100, String(n));
+});
+// ---------- statistics ----------
+test("statistics: every number checked by hand on a tiny account", () => {
+  const q = e.evaluate([100, 110, 99, 108.9], [10, -11, 9.9]); near(q.win, 2 / 3, "win"); near(q.pf, 19.9 / 11, "profit factor"); near(q.exp, 8.9 / 3, "expectancy"); near(q.dd, .1, "drawdown"); near(q.rec, 8.9 / 11, "recovery"); assert.equal(q.year, null);
+  const r = [.1, -.1, .1], m = .1 / 3, s = Math.sqrt(r.reduce((a, x) => a + (x - m) ** 2, 0) / 2); near(q.sharpe, m / s * Math.sqrt(365), "sharpe");
+  const y = e.evaluate(Array.from({ length: 366 }, (_, i) => 100 * 1.001 ** i), []); near(y.year, 1.001 ** 365 - 1, "year"); assert.equal(y.steady, 1); assert.equal(y.blocks, 12); assert.equal(y.win, null); assert.equal(e.evaluate([100, 100, 100], []).sharpe, null);
+});
+test("luck checks: the normal curve, the lucky bar and the labels", () => {
+  assert.ok(Math.abs(e.phi(1.96) - .975) < 1e-4); assert.ok(Math.abs(e.unphi(.975) - 1.96) < 1e-3); assert.equal(e.luckySharpe(1, 1), 0);
+  let best = 0, R = 400; for (let k = 0; k < R; k++) { let b = -9; for (let j = 0; j < 100; j++) b = Math.max(b, Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd())); best += b / R; } assert.ok(Math.abs(best - e.luckySharpe(100, 1)) < .12, best + " " + e.luckySharpe(100, 1));
+  const q = { net: 5, exp: 1, n: 40, sr: .1, days: 730, skew: 0, kurt: 3 }; assert.ok(e.chanceReal(q, 0) > .99); assert.ok(e.chanceReal(q, .1) - .5 < 1e-6); assert.equal(e.verdict(q, .99, false), "Candidate"); assert.equal(e.verdict(q, .99, true), "Validated"); assert.equal(e.verdict(q, .5, true), "Could be luck"); assert.equal(e.verdict({ ...q, n: 9 }, .99, true), "Too few trades"); assert.equal(e.verdict({ ...q, net: -1 }, .99, true), "Losing");
+});
+test("walk-forward only ever uses the rounds before", () => {
+  const w = e.walkForward([{ a: 110, b: 90 }, { a: 90, b: 120 }, { a: 100, b: 80 }], 1); assert.deepEqual(w.map(x => [x.pick, x.was, x.got, x.all]), [["a", 110, 90, 105], ["b", 120, 80, 90]]);
+});
+// ---------- data, costs, journal ----------
+test("data checks: holes, bad candles and impossible jumps are found, and nothing trades across a big hole", async () => {
+  const d = await import("./data.mjs"), row = (i, p = 10) => [i, p, p * 1.1, p * .9, p, 5];
+  assert.deepEqual(d.check([row(0), row(1), row(4), [5, 10, 9, 9, 10, 5], row(6, 100)], 1), { rows: 5, holes: 1, missing: 2, bad: 1, order: 0, jumps: 1, flat: 0 });
+  const b = d.timeline(d.pack([row(0), row(1), row(3), row(40), row(41)]), 50, 24); assert.equal(b.c[2], 10); assert.equal(b.born[3], 0); assert.equal(b.born[10], -1); assert.equal(b.born[41], 40); assert.equal(b.last[1], 3); assert.equal(b.last[40], 41);
+  assert.equal(e.simTrade(b, { max: 30 }, 1, { last: b.last[1] }).why, "end");
+});
+test("order books: the price of $100 is worked out by hand", async () => {
+  const { side } = await import("./costs.mjs"); near(side([[101, .5], [102, 10]], 100, 100), 100 / (.5 + 49.5 / 102) / 100 - 1, "buy"); assert.equal(side([[101, .1]], 100, 100), null);
+});
+test("journal: a second run becomes a new entry, and half entries are refused", async () => {
+  const { record } = await import("./journal.mjs"), x = { id: "x", name: "X", question: "?", answer: "!", verdict: "no", tries: 1, data: "d", period: "p", costs: "c", run: "r" }, one = record(x, [], false), two = record(x, one, false);
+  assert.equal(two.length, 2); assert.equal(two[1].again, 2); assert.equal(two[1].nr, 2); assert.deepEqual(two[0], one[0]); assert.throws(() => record({ ...x, verdict: "maybe" }, [], false)); assert.throws(() => record({ ...x, tries: undefined }, [], false));
+});

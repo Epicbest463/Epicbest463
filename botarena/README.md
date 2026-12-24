@@ -103,6 +103,27 @@ bot's. The claude.ai page can't fetch prices, so orders fill there after the nex
 database under `data/users/<viewer id>`, private to each viewer, and in the browser first in case the database is unreachable.
 The artifact must keep declaring the `db` and `user` capabilities. The downloaded file has no database and saves in the browser.
 
+## Research tools (for every new test)
+
+| File | Job |
+|---|---|
+| `data.mjs` | Downloads 1h, 4h or 1d candles, delisted coins included, with a manifest: source, time, checksum and every problem found |
+| `costs.mjs` | Measures the cost of a $100 trade in live order books and writes `costs.json` |
+| `sim.js` | The one shared simulator. Tests check it gives the same money as the older ones, which stay frozen until the live test ends |
+| `evaluate.js` | Win rate, profit factor, Sharpe, drawdown, recovery, yearly return, luck check, labels, walk-forward |
+| `journal.mjs` | Adds each experiment to `journal.json`. Entries are never overwritten |
+
+    node data.mjs <folder> 1h 2022-01-01   # about 10 minutes, keep the folder out of the repo
+    node costs.mjs
+    node hours.mjs <folder>                # does holding for hours work? writes hours.json and a journal entry
+
+The luck check is the deflated Sharpe ratio (Bailey and Lopez de Prado, 2014). The bar is what the best of 100 useless
+strategies would reach by chance over the same days. It assumes the 100 are independent, which makes the bar a bit too high,
+and it does not count the 10,000 Bot Lab bots.
+
+`hours.mjs` result (2026-12-24, 577 coins, 187 delisted, 2022 to 2026): none of 80 combinations of a simple buy rule and a
+holding time passed, and none of the 50 that hold 12 hours or less. The rules were written before the first run.
+
 ## Pages
 
 Today, Bot Lab, 30-Day Race, Battles, Strategies, Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100
