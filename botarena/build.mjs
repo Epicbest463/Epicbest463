@@ -7,7 +7,14 @@ const m = e.align(await allCandles(e.COINS, e.START - 830 * 864e5)), { t, n } = 
 if (t.at(-1) - t[0] !== (n - 1) * H4) throw new Error("Candles are missing, so the saved prices would be out of step");
 const f = new Float32Array(e.COINS.length * 5 * n);
 e.COINS.forEach((c, j) => [..."ohlcv"].forEach((k, q) => f.set(m[c][k], (j * 5 + q) * n)));
+// The lab finalists' live test: every trade they would have made on the 100 coins since RACE_FROM, replayed from real prices.
+const lab = JSON.parse(read("lab.json")), since = e.RACE_FROM - 200 * 864e5, wide = {};
+for (let i = 0; i < 100; i += 25) Object.assign(wide, await allCandles(e.COINS100.slice(i, i + 25), since));
+const wt = t.filter(x => x >= since), on = rows => { const q = new Map(rows.map(r => [r[0], r])), b = { n: wt.length, t: wt }; let prev = rows[0][4]; for (const k of "ohlcv") b[k] = new Float64Array(b.n); wt.forEach((x, i) => { const r = q.get(x) || [x, prev, prev, prev, prev, 0]; b.o[i] = r[1]; b.h[i] = r[2]; b.l[i] = r[3]; b.c[i] = r[4]; b.v[i] = r[5]; prev = r[4]; }); return b; };
+const W = Object.fromEntries(e.COINS100.filter(c => wide[c]?.length > 400).map(c => [c, on(wide[c])])), mood = e.moods(W), a0 = wt.findIndex(x => x >= e.RACE_FROM);
+lab.live = { at: Date.now(), t: lab.final.map(s => a0 < 0 ? [] : Object.keys(W).flatMap(c => e.labTrades(s, W[c], W.BTC, mood, c, a0, wt.length)).sort((x, y) => y.t - x.t)) };
+for (const [i, s] of lab.final.entries()) { const T = lab.live.t[i], d = T.filter(x => !x.open); console.log(`LAB ${s.name}: ${d.length} of 30 live trades finished, ${T.length - d.length} open, average per $100 trade ${d.length ? (d.reduce((x, y) => x + y.pl, 0) / d.length).toFixed(2) : "none yet"}`); }
 const icons = Object.entries(JSON.parse(read("icons.json"))).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join("\n");
-writeFileSync(new URL("index.html", import.meta.url), read("page.html").replace("<!--ICONS-->", () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${icons}</svg>`).replace("//ENGINE", () => read("engine.js") + read("hundred.js") + read("month.js") + read("memes.js") + read("lessons.js"))
-  .replace("//DATA", () => `const DATA = { at: ${Date.now()}, t0: ${t[0]}, n: ${n}, b64: "${Buffer.from(f.buffer).toString("base64")}" };\nconst THOUSAND = ${read("thousand.json")};\nconst MEMES = ${read("memes.json").replace(/</g, "\\u003c")};`));
+writeFileSync(new URL("index.html", import.meta.url), read("page.html").replace("<!--ICONS-->", () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${icons}</svg>`).replace("//ENGINE", () => read("engine.js") + read("hundred.js") + read("lab.js") + read("month.js") + read("duel.js") + read("memes.js") + read("lessons.js"))
+  .replace("//DATA", () => `const DATA = { at: ${Date.now()}, t0: ${t[0]}, n: ${n}, b64: "${Buffer.from(f.buffer).toString("base64")}" };\nconst THOUSAND = ${read("thousand.json")};\nconst MEMES = ${read("memes.json").replace(/</g, "\\u003c")};\nconst LAB = ${JSON.stringify(lab)};\nconst NOTES = ${read("notes.json")};`));
 console.log("index.html built with prices up to", new Date(t.at(-1)).toISOString());

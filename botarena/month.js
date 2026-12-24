@@ -28,10 +28,10 @@ function wallet(market, sigOf, a, z, fee = "fomo", drip = false) {
   return { net: curve.at(-1), curve, trail, fees, open: j < 0 ? null : { c: COINS[j], in: at, from, p: market[COINS[j]].o[at] } };
 }
 // One round for everybody. a..z are candle numbers.
-function raceRound(market, sig, a, z) {
+function raceRound(market, sig, a, z, size = 1) {
   const rows = HUNDRED.map(b => ({ b, ...wallet(market, c => sig(b.id, c), a, z, "fomo", b.id === "dca") })).sort((x, y) => y.net - x.net);
   const hs = COINS.map(c => account(market[c], sig("hold", c), c, a, z, "fomo", false, STAKE100).curve), hold = hs[0].map((_, i) => hs.reduce((s, h) => s + h[i], 0) / hs.length);
-  let luck = 0; for (let k = 0; k < 100; k++) { const len = 6 + Math.floor(noise(k + 7e5) * 150), r = COINS.map((c, j) => { const v = new Float64Array(z); for (let i = Math.max(0, a - 1); i < z; i++) v[i] = noise(Math.floor(i / len) * 977 + k * 13007 + j * 101 + 8e6) < .5 ? 0 : 1; return v; }); luck = Math.max(luck, wallet(market, c => r[COINS.indexOf(c)], a, z).net); }
+  let luck = 0; for (let k = 0; k < 100; k++) { const len = 6 + Math.floor(noise(k + 7e5) * 150), r = COINS.map((c, j) => { const v = new Float64Array(z); for (let i = Math.max(0, a - 1); i < z; i++) v[i] = noise(Math.floor(i / len) * 977 + k * 13007 + j * 101 + 8e6) < .5 ? 0 : size; return v; }); luck = Math.max(luck, wallet(market, c => r[COINS.indexOf(c)], a, z).net); }
   return { a, z, rows, hold: { net: hold.at(-1), curve: hold }, luck };
 }
 // past = the 24 finished 30-day blocks before live practice, newest first. live = every live round, newest first.

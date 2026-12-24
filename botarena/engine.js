@@ -2,7 +2,7 @@
 // A bot returns, for every 4-hour candle, how much of its money it wants in the coin (0 to 1).
 // It decides at a candle's close and the account trades at the NEXT candle's open.
 const COINS = ["BTC", "ETH", "SOL", "DOGE", "SHIB", "PEPE", "WIF", "BONK"];
-const H4 = 4 * 3600e3, DAY = 6, STAKE = 50;
+const H4 = 4 * 3600e3, DAY = 6, STAKE = 100;
 const START = Date.UTC(2026, 11, 24);          // live practice begins. Never move it.
 const RECENT = START - 182 * 864e5;            // last 6 months before that = the "recent" test
 const FAMILIES = ["Trend", "Breakout", "Buy the dip", "Volume", "Patterns & timing", "Money rules", "Made by Claude", "Yardsticks"];
@@ -128,7 +128,7 @@ const FEES = {
   none: () => 0,
 };
 const slip = coin => ({ BTC: .0005, ETH: .0005, SOL: .001 })[coin] || .003;
-// Trades $50 from candle a up to (not including) candle z.
+// Trades $100 from candle a up to (not including) candle z.
 function account(b, sig, coin, a, z, fee, drip, stake = STAKE) {
   const F = FEES[fee], s = fee === "none" ? 0 : slip(coin);
   let cash = stake, q = 0, last = 0, peak = stake, dd = 0, fees = 0, cost = 0, wins = 0, done = 0, since = a;
@@ -197,7 +197,7 @@ function stress(market, get, id, W, fee, cs) {
   const total = c => ["past", "recent"].reduce((x, w) => x + account(market[c], norm(c), c, ...W[w], fee, id === "dca").net, 0), best = [...cs].sort((a, b) => total(b) - total(a))[0];
   return { late, best, without: net(norm, cs.filter(c => c !== best)) };
 }
-// Averages one bot's 8 accounts into a single $50 result.
+// Averages one bot's 8 accounts into a single $100 result.
 function pool(rs) {
   const avg = f => rs.reduce((x, r) => x + f(r), 0) / rs.length, sum = f => rs.reduce((x, r) => x + f(r), 0);
   return { net: avg(r => r.net), dd: avg(r => r.dd), fees: avg(r => r.fees), done: sum(r => r.done), wins: sum(r => r.wins), up: rs.filter(r => r.net > STAKE).length, of: rs.length, curve: rs[0].curve.map((_, i) => avg(r => r.curve[i])) };

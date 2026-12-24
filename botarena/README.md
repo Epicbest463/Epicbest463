@@ -1,6 +1,6 @@
 # Bot arena
 
-60 bots paper trade fake $50 accounts on real prices. It cannot place real orders.
+100 strategies and a few challengers paper trade fake $100 accounts on real prices. It cannot place real orders.
 Open `index.html` in a browser: it is one file and needs no install. It fetches live
 prices while open and falls back to the prices saved inside it when offline.
 
@@ -14,17 +14,20 @@ Live practice began 2026-12-24 00:00 UTC. Do not move that date or edit a bot's 
 it turns new results into hindsight. The live test is replayed from real prices each time,
 so nothing has to stay running.
 
-## Result on 2026-12-23, small-trade FOMO fees, average of 8 coins
+## Result before live practice, small-trade FOMO fees, average of 8 coins
+
+The user changed every account from $50 to $100 on 2026-12-24, hours into live practice and before Crash Catcher had
+traded. Which bots passed did not change.
 
 | | past 18 months | last 6 months |
 |---|---|---|
-| Crash Catcher | $53.15 | $52.06 |
-| Just Hold | $13.45 | $40.20 |
-| Luckiest of 60 random bots | $36.49 | $49.78 |
+| Crash Catcher | $120.27 | $106.57 |
+| Just Hold | $27.20 | $81.78 |
+| Luckiest of 60 random bots | $79.53 | $103.81 |
 
 No other bot made money in both. Crash Catcher is fragile: 60 trades from about 25
-separate days, a 12% trigger instead of 15% lost money ($30.1 and $48.2), and acting 4 hours
-late lost money in the past test ($48.7).
+separate days, a 12% trigger instead of 15% lost money, and acting 4 hours
+late lost money in the past test (both measured with $50 accounts).
 
 Ten bots were added on 2026-12-23, before live practice began. None passed the past tests.
 
@@ -71,9 +74,20 @@ again. Live rounds of 30 days start 2026-12-25 00:00 UTC, back to back, everyone
 top of that file were set before the first round: never change them. The page also replays the 24 months before. First
 look: of 22 past winners, only 4 made money the month after, and no strategy averaged above $100.
 
+## The Bot Lab
+
+`node lab.mjs` builds 10,000 bots from the parts in `lab.js` and knocks them out over three periods (16, 4 and 4 months) on 100
+coins, next to 10,000 random twins. 596, 31 and then 10 survived; of the random ones 1, 0 and 0. All 10 buy after a crash.
+The three finalists are stored in `lab.json`. Without its 3 best days, each one loses money, and the coins are today's
+survivors, so this is a clue and not proof. `build.mjs` replays their live trades from 2026-12-25 00:00 UTC. Never rerun
+`lab.mjs` after that date or change `lab.js`: it would swap the finalists.
+
+`duel.js` holds the challengers (Calm Bot, Wild Bot, Team of Four, the finalists), the bet sizes and the risk meter.
+`node notes.mjs` reruns the team, calm or wild, and bet size experiments and writes `notes.json`.
+
 ## Pages
 
-Today, 30-Day Race, Strategies, Meme coins, Learn, Practice, and How it works (footer link). On 2026-12-24 the Arena, 100
+Today, Bot Lab, 30-Day Race, Battles, Strategies, Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100
 Test and 1,000 Test pages became one Strategies page, and the daily 100, weekly five, Grand Strategy, 1st places, profit
 calendar, chart reader, fee calculator and list of new coins were removed. The 100 past tests are no longer shown.
 Losing strategies stay on the site: hiding them would make the winners look better than they are.

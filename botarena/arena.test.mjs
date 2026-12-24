@@ -17,18 +17,18 @@ test("fees match the published tiers", () => { const f = e.FEES.fomo; assert.equ
 const flat = { n: 20, t: [], o: Array(20).fill(1), c: Array(20).fill(1) };
 test("a flat price loses exactly the costs, and holding cash loses nothing", () => {
   const s = Array(20).fill(0); s[2] = s[3] = 1; const r = e.account(flat, s, "DOGE", 0, 20, "fomo");
-  const q = (50 - .95) / 1.003, g = q * .997; assert.ok(Math.abs(r.net - (g - .95)) < 1e-9 || Math.abs(r.net - (g * .98)) < 1e-9, r.net); assert.equal(r.done, 1); assert.equal(r.wins, 0);
-  assert.equal(e.account(flat, Array(20).fill(0), "DOGE", 0, 20, "fomo").net, 50);
+  const q = (100 - .95) / 1.003, g = q * .997; assert.ok(Math.abs(r.net - (g - .95)) < 1e-9, r.net); assert.equal(r.done, 1); assert.equal(r.wins, 0);
+  assert.equal(e.account(flat, Array(20).fill(0), "DOGE", 0, 20, "fomo").net, 100);
 });
-test("trades fill at the next candle's open, never the signal candle", () => { const b = { n: 5, t: [], o: [1, 1, 1, 2, 2], c: [1, 1, 2, 2, 2] }, r = e.account(b, [0, 0, 1, 1, 1], "BTC", 0, 5, "none"); assert.deepEqual(r.marks, [[3, 1, 2]]); assert.equal(r.net, 50); });
+test("trades fill at the next candle's open, never the signal candle", () => { const b = { n: 5, t: [], o: [1, 1, 1, 2, 2], c: [1, 1, 2, 2, 2] }, r = e.account(b, [0, 0, 1, 1, 1], "BTC", 0, 5, "none"); assert.deepEqual(r.marks, [[3, 1, 2]]); assert.equal(r.net, 100); });
 test("new candles extend the data to the same result as loading it all", () => {
   const x = e.extend(e.align(Object.fromEntries(e.COINS.map(c => [c, raw[c].slice(0, 1400)]))), Object.fromEntries(e.COINS.map(c => [c, raw[c].slice(1399)])));
   for (const c of e.COINS) assert.deepEqual(x[c], m[c]);
 });
 test("passing needs all four past checks plus 8 weeks of live practice", () => {
-  const r = (p, q, l, d = 20) => ({ past: { net: p }, recent: { net: q }, live: { net: l, done: d } }), h = r(20, 40, 45), bar = { past: 36, recent: 49 };
-  assert.equal(e.judge(r(60, 55, 60), h, bar, 3).status, "trial"); assert.equal(e.judge(r(60, 55, 60), h, bar, 60).status, "passed"); assert.equal(e.judge(r(60, 55, 60, 2), h, bar, 60).status, "trial");
-  assert.equal(e.judge(r(60, 55, 48), h, bar, 60).status, "failed"); assert.equal(e.judge(r(60, 48, 60), h, bar, 60).status, "failed");
+  const r = (p, q, l, d = 20) => ({ past: { net: p }, recent: { net: q }, live: { net: l, done: d } }), h = r(40, 80, 90), bar = { past: 72, recent: 98 };
+  assert.equal(e.judge(r(120, 110, 120), h, bar, 3).status, "trial"); assert.equal(e.judge(r(120, 110, 120), h, bar, 60).status, "passed"); assert.equal(e.judge(r(120, 110, 120, 2), h, bar, 60).status, "trial");
+  assert.equal(e.judge(r(120, 110, 96), h, bar, 60).status, "failed"); assert.equal(e.judge(r(120, 96, 120), h, bar, 60).status, "failed");
 });
 test("daily winners: full days only, ties share, no gain means no winner", () => {
   const H = 4 * 3600e3, c = (...v) => [50, ...v.flatMap(x => Array(6).fill(x))], cur = { a: c(55, 55, 50), b: c(55, 56, 50), cash: c(50, 50, 50) };
@@ -76,7 +76,7 @@ test("luck check drops the three best results", () => { assert.deepEqual(e.lucky
 test("trade log adds up: one entry per finished trade, and its profits match the account", () => {
   for (const id of ["crash", "turtle", "rsi"]) for (const c of ["BTC", "WIF"]) {
     const r = e.account(m[c], get(id, c), c, 600, 1500, "fomo"), T = r.trips; assert.equal(T.length, r.done); assert.equal(T.filter(x => x[2] > 0).length, r.wins); assert.ok(T.every(x => x[1] > x[0]));
-    if (!r.on) assert.ok(Math.abs(T.reduce((x, y) => x + y[2], 0) - (r.net - 50)) < 1e-6);
+    if (!r.on) assert.ok(Math.abs(T.reduce((x, y) => x + y[2], 0) - (r.net - 100)) < 1e-6);
   }
 });
 test("30-Day Race: the whole pot is traded again, one coin at a time, and nothing peeks ahead", () => {
@@ -85,4 +85,23 @@ test("30-Day Race: the whole pot is traded again, one coin at a time, and nothin
   assert.deepEqual(r.trail, [{ c: "BTC", in: 1, out: 5, from: 100, to: 200 }, { c: "ETH", in: 5, out: 9, from: 200, to: 400 }]); assert.equal(r.net, 400); assert.equal(r.open, null); assert.equal(r.curve.length, n + 1);
   assert.equal(e.wallet(M, () => Array(n).fill(0), 0, n).net, 100);
   const g = e.signals100(m, get); for (const id of ["crash", "turtle", "rsi", "dca"]) { const x = e.wallet(m, c => g(id, c), 700, 880, "fomo", id === "dca"), y = e.wallet(m, c => g(id, c), 700, 790, "fomo", id === "dca"); assert.deepEqual(x.curve.slice(0, 91), y.curve); for (let i = 1; i < x.trail.length; i++) assert.equal(x.trail[i].from, x.trail[i - 1].to); }
+});
+test("lab bots, mood and teams: same answer with the future removed, and the rules do what they say", () => {
+  const cut = Object.fromEntries(e.COINS.map(c => [c, { ...m[c], n: 1300, ...Object.fromEntries([..."ohlcv"].map(k => [k, m[c][k].slice(0, 1300)])) }])), A = e.moods(m), B = e.moods(cut);
+  assert.deepEqual([...A.wild.slice(0, 1300)], [...B.wild]);
+  for (const q of e.LAB_ENTRY) assert.deepEqual([...e.labEntry(q, m.SOL).slice(0, 1300)], [...e.labEntry(q, cut.SOL)], String(q));
+  for (const f of e.LAB_FILTER.slice(1)) assert.deepEqual([...e.labFilter(f, m.SOL, m.BTC, A).slice(0, 1300)], [...e.labFilter(f, cut.SOL, cut.BTC, B)], f);
+  assert.deepEqual([...e.gated([0, 1, 1, 0, 1, 1], [0, 1, 0, 0, 0, 1], 0)], [0, 0, 0, 0, 1, 1]);
+  assert.deepEqual([...e.voted([[1, 1, 0], [1, 1, 1], [1, 0, 1], [0, 1, 1]], 3)], [1, 1, 1]); assert.deepEqual([...e.voted([[1, 1, 0], [1, 0, 1], [0, 0, 1], [0, 0, 0]], 3)], [0, 0, 0]);
+});
+test("lab trades: fill at the next open, stop, time limit, fees and open trades", () => {
+  const n = 400, c = Array(n).fill(1); for (let i = 340; i < 345; i++) c[i] = .7; for (let i = 345; i < n; i++) c[i] = .7; c[395] = .5; for (let i = 396; i < n; i++) c[i] = .5;
+  const b = { n, t: c.map((_, i) => i), c, o: c.map((_, i) => c[Math.max(0, i - 1)]), h: c, l: c, v: Array(n).fill(1) }, s = { entry: ["drop", 6, 20], filter: "any", stop: .12, take: 0, max: 18 }, T = e.labTrades(s, b, b, null, "BTC", 331, n);
+  assert.equal(T.length, 2); assert.equal(T[0].t, 341); assert.equal(T[0].at, .7); assert.equal(T[0].open, false); assert.ok(T[0].pl < -1.8 && T[0].pl > -2.2, T[0].pl); assert.equal(T[1].t, 396); assert.equal(T[1].open, true);
+});
+test("smaller bets leave the rest of the pot as cash, and the risk numbers add up", () => {
+  const n = 6, one = Array(n).fill(1), up = [1, 1, 2, 2, 2, 2], M = Object.fromEntries(e.COINS.map(c => [c, { n, t: [], o: one, c: one }])); M.BTC = { n, t: [], o: up, c: up };
+  const run = z => e.wallet(M, c => c === "BTC" ? [z, z, z, 0, 0, 0] : one.map(() => 0), 0, n, "none").net; assert.equal(run(1), 200); assert.equal(run(.5), 150);
+  const k = e.risk([{ net: 90, curve: [100, 120, 60, 90], trail: [{ from: 100, to: 95 }, { from: 95, to: 90 }], open: null }, { net: 98, curve: [100, 98], trail: [{ from: 100, to: 98 }], open: null }]);
+  assert.equal(k.fall, .5); assert.equal(k.streak, 3); assert.equal(k.worst, 90); assert.deepEqual(k.low, [98, 60]);
 });
