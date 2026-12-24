@@ -124,6 +124,10 @@ and it does not count the 10,000 Bot Lab bots.
 `hours.mjs` result (2026-12-24, 577 coins, 187 delisted, 2022 to 2026): none of 80 combinations of a simple buy rule and a
 holding time passed, and none of the 50 that hold 12 hours or less. The rules were written before the first run.
 
+`ideas.js` is the "Test an idea" page: any mix of the Bot Lab's parts, tested in the browser on 8 coins. It compares the rule with
+the same signals moved to 300 or more other moments. The bar rises with every different idea tested (5% divided by the number of ideas),
+and ideas that passed are judged again after each new one. Ideas and their new trades are kept on the device.
+
 ## Pages
 
 Dashboard (#today), Discovery (#lab), 30-Day Race, Battles, Leaderboard (#strategies), Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100

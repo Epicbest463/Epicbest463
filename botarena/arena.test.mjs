@@ -181,3 +181,13 @@ test("journal: a second run becomes a new entry, and half entries are refused", 
   const { record } = await import("./journal.mjs"), x = { id: "x", name: "X", question: "?", answer: "!", verdict: "no", tries: 1, data: "d", period: "p", costs: "c", run: "r" }, one = record(x, [], false), two = record(x, one, false);
   assert.equal(two.length, 2); assert.equal(two[1].again, 2); assert.equal(two[1].nr, 2); assert.deepEqual(two[0], one[0]); assert.throws(() => record({ ...x, verdict: "maybe" }, [], false)); assert.throws(() => record({ ...x, tries: undefined }, [], false));
 });
+// ---------- your own ideas ----------
+test("ideas: a rule that sees a real pattern passes, random prices don't, and later prices change nothing", () => {
+  const mood = e.moods(m), s = { entry: ["drop", 6, 10], filter: "any", stop: .12, take: .12, max: 6, fee: "none" }, r = e.testIdea(s, m, mood, 400, 1400, 1), T = e.ideaTrades(s, m, e.ideaSignals(s, m, mood), 400, 1400);
+  assert.equal(r.n, T.length); near(r.avg, T.reduce((a, t) => a + t.pl, 0) / T.length, "average"); assert.equal(r.nEarly + r.nLate, r.n); for (const t of T) near(t.pl, 100 * t.sell / t.buy - 100, "no costs"); assert.notEqual(r.verdict, "Worth watching");
+  const q = structuredClone(m); for (const c of e.COINS) for (const k of "ohlc") q[c][k].fill(1, 1401); assert.deepEqual(e.testIdea(s, q, mood, 400, 1400, 1), r);
+  // plant a pattern: every red candle series is followed by a rise
+  const p = structuredClone(m), en = { ...s, entry: ["red", 5, 0], max: 2, take: 0, stop: 0 }, E = e.ideaSignals(en, p, mood); e.COINS.forEach((c, k) => { let f = 1; for (let i = 0; i < p[c].n; i++) { for (const x of "ohlc") p[c][x][i] *= f; if (i > 1 && E[k][i - 2]) { p[c].c[i] *= 1.04; p[c].h[i] *= 1.04; f *= 1.04; } } });
+  const good = e.testIdea(en, p, mood, 400, 1400, 1); assert.equal(good.verdict, "Worth watching", JSON.stringify(good));
+  assert.equal(e.ideaVerdict({ n: 50, avg: 1, early: 1, late: 1, p: .01, tries: 1 }), "Worth watching"); assert.equal(e.ideaVerdict({ n: 50, avg: 1, early: 1, late: 1, p: .01, tries: 10 }), "Could be luck"); assert.equal(e.ideaVerdict({ n: 0, avg: null }), "Too few trades");
+});
