@@ -76,3 +76,7 @@ Today (opens first: what is on trial, daily winners, where every test stands, pr
 The 1,000 Test, Meme coins, Coach, My account, and How it works (footer link). The coin and fee choices only change the
 Arena. Every other page always uses all 8 coins and the small-trade FOMO fees, so numbers can't change by accident.
 Losing bots stay on the site: hiding them would make the winners look better than they are.
+
+Ideas taken from other AI trading sites (checked 2026-12-24): Alpha Arena's fee, hold time and average win and loss columns, its
+exit plan for every open trade, and Freqtrade's check that no bot can see future prices (already in our tests). Public
+contest results are on the How it works page, with sources.

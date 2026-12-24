@@ -131,27 +131,27 @@ const slip = coin => ({ BTC: .0005, ETH: .0005, SOL: .001 })[coin] || .003;
 // Trades $50 from candle a up to (not including) candle z.
 function account(b, sig, coin, a, z, fee, drip, stake = STAKE) {
   const F = FEES[fee], s = fee === "none" ? 0 : slip(coin);
-  let cash = stake, q = 0, last = 0, peak = stake, dd = 0, fees = 0, cost = 0, wins = 0, done = 0;
-  const step = z - a > 500 ? DAY : 1, curve = [stake], marks = [], worth = p => { const g = q * p * (1 - s); return cash + (g > 0 ? Math.max(0, g - F(g)) : 0); };
+  let cash = stake, q = 0, last = 0, peak = stake, dd = 0, fees = 0, cost = 0, wins = 0, done = 0, since = a;
+  const step = z - a > 500 ? DAY : 1, curve = [stake], marks = [], trips = [], worth = p => { const g = q * p * (1 - s); return cash + (g > 0 ? Math.max(0, g - F(g)) : 0); };
   for (let i = a; i < z; i++) {
     const o = b.o[i], want = drip ? Math.min(1, Math.floor((i - a) / (7 * DAY)) * .1 + .1) : i ? sig[i - 1] : 0;
     if (want !== last) {
       const eq = cash + q * o, move = drip ? Math.min(cash, stake * (want - last)) : want * eq - q * o;
       if (move > .5) {
         const spend = Math.min(move, cash), f = Math.min(spend, F(spend));
-        if (!q) cost = 0;
+        if (!q) { cost = 0; since = i; }
         q += (spend - f) / (o * (1 + s)); cash -= spend; cost += spend; fees += f; marks.push([i, 1, o]);
       } else if (move < -.5 || (want === 0 && q > 0)) {
         const part = want === 0 ? 1 : Math.min(1, -move / (q * o)), g = q * part * o * (1 - s), f = Math.min(g, F(g));
         cash += g - f; fees += f; cost -= g - f; q = part === 1 ? 0 : q * (1 - part); marks.push([i, 0, o]);
-        if (!q) { done++; if (cost < 0) wins++; }
+        if (!q) { done++; if (cost < 0) wins++; trips.push([since, i, -cost]); }
       }
       last = want;
     }
     const w = worth(b.c[i]); peak = Math.max(peak, w); dd = Math.max(dd, 1 - w / peak);
     if ((i - a) % step === step - 1 || i === z - 1) curve.push(w);
   }
-  return { net: curve[curve.length - 1], dd, fees, done, wins, curve, marks, on: q > 0 };
+  return { net: curve[curve.length - 1], dd, fees, done, wins, curve, marks, trips, on: q > 0 };
 }
 
 // ---------- market data ----------

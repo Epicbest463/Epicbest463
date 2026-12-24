@@ -82,3 +82,9 @@ test("meme trades: fees, stops, dead pools and timing", () => {
   assert.equal(e.memeSell(100, 0), 0);
 });
 test("luck check drops the three best results", () => { assert.deepEqual(e.lucky([5, -4, 50, 1, 20, -3]), [69, -6]); });
+test("trade log adds up: one entry per finished trade, and its profits match the account", () => {
+  for (const id of ["crash", "turtle", "rsi"]) for (const c of ["BTC", "WIF"]) {
+    const r = e.account(m[c], get(id, c), c, 600, 1500, "fomo"), T = r.trips; assert.equal(T.length, r.done); assert.equal(T.filter(x => x[2] > 0).length, r.wins); assert.ok(T.every(x => x[1] > x[0]));
+    if (!r.on) assert.ok(Math.abs(T.reduce((x, y) => x + y[2], 0) - (r.net - 50)) < 1e-6);
+  }
+});
