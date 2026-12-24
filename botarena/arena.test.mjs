@@ -81,3 +81,4 @@ test("meme trades: fees, stops, dead pools and timing", () => {
   assert.ok(Math.abs(e.memeTrade(c, [k(-1, 9, 9, 9, 9), k(1, 1, 1, 1, 1), k(12, 7, 7, 7, 7)], T, W.h1) + 1.9) < .02); // ignores before and after
   assert.equal(e.memeSell(100, 0), 0);
 });
+test("luck check drops the three best results", () => { assert.deepEqual(e.lucky([5, -4, 50, 1, 20, -3]), [69, -6]); });

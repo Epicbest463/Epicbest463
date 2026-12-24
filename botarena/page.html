@@ -56,6 +56,8 @@ footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
 @media(max-width:600px){#log time,#mlog time{white-space:normal;max-width:76px;flex:none}.keys{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}.keys b{font-size:25px}nav a{padding:10px 11px}}
 @media (max-width:640px){.ext>div{display:block}.ext dd{text-align:left;margin:2px 0 0}}
 .mrow{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:820px}.cal>b{font-size:13px;color:var(--dim);text-align:center}.cal>div{background:var(--panel);border-radius:8px;padding:6px;min-height:52px;font-size:14px;font-weight:800}.cal small{display:block;font-size:12px;font-weight:500;color:var(--dim);white-space:nowrap}.cal .up{background:light-dark(#d5f2da,#123d1c)}.cal .down{background:light-dark(#fbdcdc,#4a1a1d)}.cal .now{outline:2px solid var(--ink);outline-offset:-2px}
+@media (max-width:640px){.cal>div{padding:5px 3px;font-size:12px}.cal small{font-size:11px}}
 </style></head><body>
 <header class="band">
  <div class="top"><div class="logo"><svg class="i"><use href="#i-bot"/></svg>Bot arena</div>
@@ -93,6 +95,7 @@ footer{background:var(--slab);color:var(--on);padding-block:20px;font-size:14px}
  <h2 style="margin-top:44px">The newest coins</h2><p class="note" id="mcnote" role="status" style="margin-top:6px"></p><div id="mcoins"></div>
 </section>
 <section id="tracker" class="band" hidden>
+ <div style="margin-bottom:44px"><h2>Profit calendar</h2><p class="note" id="calnote" style="margin:6px 0 12px"></p><label class="note" style="display:grid;gap:4px;max-width:320px">Strategy<select id="cal"></select></label><div class="cal" id="calgrid" style="margin-top:14px"></div><p id="calsum" style="margin-top:12px"></p></div>
  <div class="two" style="margin-bottom:44px"><div><h2>Most 1st places</h2><p class="note" id="winnote" style="margin-top:6px"></p><ul class="log" id="wins"></ul></div>
  <div><h2>Best strategies each day</h2><p class="note" style="margin-top:6px">Days run midnight to midnight UTC. Gain is that day only, after fees.</p><ul class="log" id="dailies"></ul></div></div>
  <div class="two"><div><h2 id="day"></h2><div class="bar"><i id="prog"></i></div><p class="note" id="daynote"></p><h2 style="margin-top:30px">Live standings</h2><ul class="log" id="stand"></ul></div>
@@ -214,7 +217,15 @@ function cards() {
   $("cards").innerHTML = l.map(({ b, r, s }) => `<article class="card"><div class="who">${tile(b)}<div><button class="open" data-b="${b.id}">${esc(b.name)}</button>${maker(b)}</div></div><button class="star" data-s="${b.id}" aria-pressed="${save.stars.includes(b.id)}" aria-label="Follow ${esc(b.name)}">${ico("star")}</button><div class="money"><b>${usd(r.net)}</b><span class="${tone(r.net - STAKE)}">${pct(r.net / STAKE - 1)}</span></div>${spark(r.curve)}<div class="foot"><span>${r.up} of ${r.of} coins up, ${r.done} trades</span>${tagOf(s.status)}</div></article>`).join("") || `<p class="note">${save.fam === "star" ? "You are not following any bots yet. Press the star on a bot to follow it." : "No bot matches that search."}</p>`;
 }
 function fams() { $("fams").innerHTML = [["", "All bots"], ["star", "Following"], ...FAMILIES.map(f => [f, f])].map(([k, n]) => `<button data-f="${k}" aria-pressed="${save.fam === k}">${k && k !== "star" ? `<i style="background:${FC(k)}"></i>` : ""}${n}</button>`).join(""); }
+function calendar() {
+  const list = [...HUNDRED, ...GRAND, BOTS.find(b => b.id === "hold")].sort((a, b) => a.name.localeCompare(b.name)); if (!$("cal").options.length) $("cal").innerHTML = list.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join(""); $("cal").value = save.cal; if (!$("cal").value) $("cal").value = save.cal = "crash";
+  const g = days100.days ? days100.res[save.cal].gain : [], n = g.length, first = new Date(START).getUTCDay(), len = Math.max(TRIAL_DAYS, n), today = fullDays(Date.now());
+  $("calnote").textContent = "What a fake $100 made or lost each day (UTC), averaged over 100 coins, after fees." + (n ? "" : ` The first day fills in after ${stamp(START + 864e5)}.`);
+  $("calgrid").innerHTML = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => `<b>${d}</b>`).join("") + "<i></i>".repeat(first) + Array.from({ length: len }, (_, i) => { const d = new Date(START + i * 864e5), v = g[i], z = i < n ? Math.abs(v) < .005 ? "flat" : v > 0 ? "up" : "down" : i === today ? "now" : ""; return `<div class="${z}"><small>${d.toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" })}</small><span>${i < n ? z === "flat" ? "0.00" : (v < 0 ? "−" : "+") + Math.abs(v).toFixed(2) : z ? "today" : ""}</span></div>`; }).join("");
+  const [all, rest] = lucky(g); $("calsum").innerHTML = n < 7 ? "" : `<b>Total: <span class="${tone(all)}">${all < 0 ? "−" : "+"}${usd(Math.abs(all))}</span></b> per $100. Without its 3 best days: <span class="${tone(rest)}">${rest < 0 ? "−" : "+"}${usd(Math.abs(rest))}</span>.`;
+}
 function tracker() {
+  daily(); calendar();
   const { res, st } = board(), began = W.live[1] > W.live[0], d = daysIn(), t = market.BTC.t;
   $("day").textContent = began ? `Day ${Math.floor(d) + 1} of ${TRIAL_DAYS}` : `Live practice starts ${stamp(START)}`; $("prog").style.width = Math.min(100, d / TRIAL_DAYS * 100) + "%";
   $("daynote").textContent = `Every bot ${began ? "started" : "starts"} this test with a fresh fake $50 per coin. Next decision: ${stamp((Math.floor(Date.now() / H4) + 1) * H4)}. Bots on trial are listed first, then the ones you follow.`;
@@ -299,7 +310,7 @@ async function loadDaily() {
     const r = await daily100(raw, now, async k => { say(`Running the trades: ${k} of 100 coins`); await new Promise(f => setTimeout(f)); });
     if (r.days > days100.days) { days100 = r; try { localStorage.arena100 = JSON.stringify(r, (k, v) => typeof v === "number" ? +v.toFixed(4) : v); } catch {} } else dailyFail = Date.now();
   } catch { dailyFail = Date.now(); }
-  dailyBusy = false; if (!$("dlg").open) { if (view() === "hundred") test100(); if (view() === "thousand") test1000(); if (view() === "memes") memes(); }
+  dailyBusy = false; if (!$("dlg").open) { if (view() === "hundred") test100(); if (view() === "thousand") test1000(); if (view() === "memes") memes(); if (view() === "tracker") calendar(); }
 }
 // ---------- The 1,000 Test ----------
 const span = t => { const f = x => new Date(x).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }); return `${f(t)} to ${f(t + 30 * 864e5)}`; };
@@ -361,7 +372,7 @@ function test100() {
   $("keys").innerHTML = [[`${top[0].won} of 100`, `tests won by ${esc(top[0].b.name)}, the most`], [`${lk} of 100`, "won by the luckiest of 100 random bots"], [`${plus} of 100`, "strategies made money on average"], [began ? `Day ${Math.floor(daysIn()) + 1}` : "Not started", began ? "of live practice" : `live practice starts ${stamp(START)}`]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
   $("hnote").textContent = `The small line on each bar is the goal of 80. Just Hold won ${hold.won} tests and ${hold.avg < 0 ? "lost" : "made"} ${usd(Math.abs(hold.avg))} per test on average. Live money is the average of 8 fake $100 accounts, one per coin.`;
   const was = new Set([...document.querySelectorAll("#hlist details[open]")].map(x => x.dataset.h)), diff = x => (x < 0 ? "−" : "+") + usd(Math.abs(x)), by = { won: (a, b) => b.won - a.won || b.avg - a.avg, avg: (a, b) => b.avg - a.avg, live: (a, b) => b.live - a.live || b.won - a.won }[s];
-  $("hlist").innerHTML = rows.filter(r => !save.hshow || (save.hshow === "new" ? r.b.extra : r.b.family === "Made by Claude")).sort(by).map((r, i) => `<details class="row" data-h="${r.b.id}"${was.has(r.b.id) ? " open" : ""}><summary><span class="note">${i + 1}</span>${tile(r.b)}<span class="nm"><b>${esc(r.b.name)}</b>${maker(r.b)}<span class="meter" style="display:block"><i style="width:${r.won}%"></i></span></span><span class="n">${r.won}<small>of 100</small></span><span class="n av ${tone(r.avg)}">${diff(r.avg)}<small>per test</small></span><span class="n ${began ? tone(r.live - STAKE100) : ""}">${usd(r.live)}<small>live</small></span></summary><div class="more"><p>${esc(r.b.about)}</p>${extreme(r, "100", a => market.BTC.t[a])}<p class="note" style="margin-top:8px">Average test: ${diff(r.avg)}. It won ${r.old} of the 50 older tests and ${r.fresh} of the 50 newer ones, and never traded in ${r.sat}.</p>${days100.days ? `<p class="note" style="margin-top:8px">New daily trades: ${total(days100.res[r.b.id].won).toLocaleString()} wins in ${(days100.days * 100).toLocaleString()} coin tests, ${diff(total(days100.res[r.b.id].gain))} per coin so far.</p>` : ""}${r.won > lk && r.avg > 0 ? `<p style="margin-top:8px"><b>It beat the luckiest random bot and made money on average.</b> It still has to do it live.</p>` : ""}${r.b.extra ? "" : `<button data-learn="${r.b.id}" style="margin-top:10px">Teach me this method</button>`}</div></details>`).join("");
+  $("hlist").innerHTML = rows.filter(r => !save.hshow || (save.hshow === "new" ? r.b.extra : r.b.family === "Made by Claude")).sort(by).map((r, i) => `<details class="row" data-h="${r.b.id}"${was.has(r.b.id) ? " open" : ""}><summary><span class="note">${i + 1}</span>${tile(r.b)}<span class="nm"><b>${esc(r.b.name)}</b>${maker(r.b)}<span class="meter" style="display:block"><i style="width:${r.won}%"></i></span></span><span class="n">${r.won}<small>of 100</small></span><span class="n av ${tone(r.avg)}">${diff(r.avg)}<small>per test</small></span><span class="n ${began ? tone(r.live - STAKE100) : ""}">${usd(r.live)}<small>live</small></span></summary><div class="more"><p>${esc(r.b.about)}</p>${extreme(r, "100", a => market.BTC.t[a])}<p style="margin:12px 0"><b>Luck check:</b> all 100 tests together ${r.luck3[0] < 0 ? "lost" : "made"} ${usd(Math.abs(r.luck3[0]))}. Without the 3 best tests, it ${r.luck3[1] < 0 ? "lost" : "made"} ${usd(Math.abs(r.luck3[1]))}.${r.luck3[0] > 0 && r.luck3[1] < 0 ? " <b>All of its profit came from 3 lucky tests.</b>" : ""}</p><p class="note" style="margin-top:8px">Average test: ${diff(r.avg)}. It won ${r.old} of the 50 older tests and ${r.fresh} of the 50 newer ones, and never traded in ${r.sat}.</p>${days100.days ? `<p class="note" style="margin-top:8px">New daily trades: ${total(days100.res[r.b.id].won).toLocaleString()} wins in ${(days100.days * 100).toLocaleString()} coin tests, ${diff(total(days100.res[r.b.id].gain))} per coin so far.</p>` : ""}${r.won > lk && r.avg > 0 ? `<p style="margin-top:8px"><b>It beat the luckiest random bot and made money on average.</b> It still has to do it live.</p>` : ""}${r.b.extra ? "" : `<button data-learn="${r.b.id}" style="margin-top:10px">Teach me this method</button>`}</div></details>`).join("");
 }
 // ---------- lessons ----------
 const LEVEL = ["", "Easy", "Medium", "Hard"], lastDone = b => b.t.at(-1) + H4 <= Date.now() ? b.n - 1 : b.n - 2;
@@ -443,6 +454,7 @@ async function refresh() {
     market = extend(market, raw); compute(); live = true; lastOk = Date.now(); status(); if (!$("dlg").open) draw();
   } catch { live = false; status(); }
 }
+$("cal").onchange = e => { save.cal = e.target.value; keep(); calendar(); };
 for (const k of ["win", "set", "fee", "sort", "hsort", "hshow"]) { $(k).value = save[k]; $(k).onchange = e => { save[k] = e.target.value; keep(); draw(); }; }
 $("q").oninput = cards; $("amt").value = save.amt; $("amt").oninput = e => { save.amt = e.target.value; keep(); cost(); }; $("tokf").onsubmit = token;
 document.addEventListener("click", e => {
