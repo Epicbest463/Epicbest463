@@ -67,6 +67,9 @@ as losing the $100. `node memes.mjs past` tests coins that graduated 13 to 60 ho
 Results live in `memes.json`: commit it, because past batches can't be rebuilt. The free price service is slow
 (about 30 requests a minute), so a run takes a few minutes. Prices: GeckoTerminal and DexScreener.
 
+`memesafe.js` saves danger signs for each coin in the hour it is picked (holders, biggest wallets, print and freeze rights from
+GoPlus, pool size) and later compares coins with and without each sign. The limits were fixed before any result. Never change them.
+
 ## The 30-Day Race
 
 `month.js`: every strategy gets one fake $100 pot and puts all of it into each trade, so gains and losses are traded

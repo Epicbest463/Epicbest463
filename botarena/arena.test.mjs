@@ -191,3 +191,8 @@ test("ideas: a rule that sees a real pattern passes, random prices don't, and la
   const good = e.testIdea(en, p, mood, 400, 1400, 1); assert.equal(good.verdict, "Worth watching", JSON.stringify(good));
   assert.equal(e.ideaVerdict({ n: 50, avg: 1, early: 1, late: 1, p: .01, tries: 1 }), "Worth watching"); assert.equal(e.ideaVerdict({ n: 50, avg: 1, early: 1, late: 1, p: .01, tries: 10 }), "Could be luck"); assert.equal(e.ideaVerdict({ n: 0, avg: null }), "Too few trades");
 });
+test("meme danger signs: the pool isn't an owner, and missing facts stay missing", () => {
+  const f = e.memeSafe({ holder_count: "250", mintable: { status: "0" }, freezable: { status: "1" }, holders: [{ account: "POOL", percent: "0.6" }, { account: "a", percent: "0.12" }, { account: "b", percent: "0.05" }] }, ["POOL"], 5); assert.deepEqual(f, { at: 5, holders: 250, top: .12, top10: .17, mint: 0, freeze: 1 });
+  assert.deepEqual(e.memeSafe({}, [], 5), { at: 5, holders: null, top: null, top10: null, mint: null, freeze: null });
+  const c = (safe, h12) => ({ pool: 2e4, safe, res: { h12 } }), S = Object.fromEntries(e.signStats([c(f, -50), c({ ...f, top: .05 }, 10), c(undefined, 99)]).map(s => [s.id, s])); assert.equal(S.whale.yes.avg, -50); assert.equal(S.whale.no.avg, 10); assert.equal(S.few.yes.n, 0); assert.equal(S.few.no.n, 2); assert.equal(S.pool.no.n, 3); assert.equal(S.whale.enough, false);
+});

@@ -57,6 +57,15 @@ async function pick() {
   const young = swap.filter(p => age(p) < D);
   db.batches.push({ at, coins, empty: [young.filter(p => p.pool < 500).length, young.length] }); save();
 }
+// Safety facts from GoPlus, saved once, while the batch is under an hour old. Later would be hindsight, so then it stays empty.
+async function safety(b) {
+  for (const c of b.coins) {
+    if (c.safe || Date.now() - b.at > 36e5) continue;
+    const { stdout } = await run("curl", ["-sS", "-m", "15", "https://api.gopluslabs.io/api/v1/solana/token_security?contract_addresses=" + c.token]).catch(() => ({ stdout: "{}" })); let g; try { g = JSON.parse(stdout).result?.[c.token]; } catch {}
+    if (g) { c.safe = e.memeSafe(g, [c.pair, ...(g.dex || []).map(d => d.id)], Date.now()); save(); } await wait(2100);
+  }
+  console.log("Safety facts:", b.coins.filter(c => c.safe).length, "of", b.coins.length, "coins");
+}
 // Coins that graduated 13 to 60 hours ago, found on the launch site's own list, so dead ones are included.
 async function past() {
   const now = Date.now(), all = []; for (const s of ["h24_volume_usd_desc", "h24_tx_count_desc"]) all.push(...await pages("dexes/pump-fun/pools?sort=" + s, 10));
@@ -73,8 +82,10 @@ if (process.argv[2] === "past") await past();
 else {
   for (const b of db.batches) if (Date.now() > b.at + (e.MEME_HOURS + .2) * 3600e3) await finish(b);
   if (!db.batches.length || Date.now() - db.batches.at(-1).at > 6 * 3600e3) await pick();
+  await safety(db.batches.at(-1));
 }
 const say = (name, coins) => { for (const w of e.MEME_WAYS) { const s = e.memeStats(coins, w.id); if (s.n) console.log(`${name}, ${w.name}: ${s.avg.toFixed(2)} per $100, ${s.won}/${s.n} won, ${s.half} lost half or more, best ${s.best}, worst ${s.worst}`); } };
 if (db.past) say("Past graduates", db.past.coins);
 const all = db.batches.flatMap(b => b.coins); for (const t of e.MEME_TYPES) say(t.name, all.filter(c => c.type === t.id)); say("All meme coins", all);
+for (const s of e.signStats(all)) if (s.yes.n || s.no.n) console.log(`Sign "${s.name}": with it ${s.yes.n ? s.yes.avg.toFixed(2) : "none"} per $100 (${s.yes.n} coins), without it ${s.no.n ? s.no.avg.toFixed(2) : "none"} (${s.no.n} coins)${s.enough ? "" : ", too early"}`);
 const b = db.batches.at(-1); if (b) console.log("Newest batch:", new Date(b.at).toISOString(), e.MEME_TYPES.map(t => `${t.name} ${b.coins.filter(c => c.type === t.id).length}`).join(", "), "| busiest day-old pools that are empty:", b.empty.join(" of "));
