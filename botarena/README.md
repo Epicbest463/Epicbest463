@@ -131,6 +131,10 @@ holding time passed, and none of the 50 that hold 12 hours or less. The rules we
 the same signals moved to 300 or more other moments. The bar rises with every different idea tested (5% divided by the number of ideas),
 and ideas that passed are judged again after each new one. Ideas and their new trades are kept on the device.
 
+`ask.js` holds the rules and the number check for "Ask Claude" (Discovery). The page sends the saved results with each question through
+the artifact's `sample` capability, and flags any number in the answer that isn't in them. Claude may run up to 3 real idea tests per
+question. The artifact must declare `db`, `user` and `sample`.
+
 ## Pages
 
 Dashboard (#today), Discovery (#lab), 30-Day Race, Battles, Leaderboard (#strategies), Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100

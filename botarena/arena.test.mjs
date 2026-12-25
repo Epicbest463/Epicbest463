@@ -196,3 +196,6 @@ test("meme danger signs: the pool isn't an owner, and missing facts stay missing
   assert.deepEqual(e.memeSafe({}, [], 5), { at: 5, holders: null, top: null, top10: null, mint: null, freeze: null });
   const c = (safe, h12) => ({ pool: 2e4, safe, res: { h12 } }), S = Object.fromEntries(e.signStats([c(f, -50), c({ ...f, top: .05 }, 10), c(undefined, 99)]).map(s => [s.id, s])); assert.equal(S.whale.yes.avg, -50); assert.equal(S.whale.no.avg, 10); assert.equal(S.few.yes.n, 0); assert.equal(S.few.no.n, 2); assert.equal(S.pool.no.n, 3); assert.equal(S.whale.enough, false);
 });
+test("assistant: invented numbers are caught, rounded and known ones aren't", () => {
+  const f = "Crash Catcher | 99.44 | 68% | 5,964 trades | -$1.89"; assert.deepEqual(e.askUnknown("It won 68% [S], lost $1.89 (about $1.9) in 5,964 trades and 3 ways [J6].", [f]), []); assert.deepEqual(e.askUnknown("It made $42.10 and won 71% of trades.", [f]), ["42.10", "71"]); assert.deepEqual(e.askSources("a [S] b [J6] c [S]"), ["S", "J6"]);
+});
