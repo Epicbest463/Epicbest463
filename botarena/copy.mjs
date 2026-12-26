@@ -25,17 +25,18 @@ if (process.argv[2] === "pick") {
   const lb = JSON.parse((await run("curl", ["-sSf", "-m", "90", "--compressed", "https://stats-data.hyperliquid.xyz/Mainnet/leaderboard"], { maxBuffer: 1 << 28 })).stdout).leaderboardRows, now = Date.now();
   const all = lb.map(r => { const w = Object.fromEntries(r.windowPerformances); return { a: r.ethAddress, v: +r.accountValue, week: +w.week.vlm, month: +w.month.vlm, mp: +w.month.pnl, ap: +w.allTime.pnl }; }).filter(r => r.v >= 1e4 && r.week > 0 && r.month / r.v > .5 && r.month / r.v < 60);
   // Can this trader be copied at all? The same checks for both groups.
+  const why = {}, no = k => { why[k] = (why[k] || 0) + 1; return null; };
   const can = async r => {
-    const p = Object.fromEntries(await ask({ type: "portfolio", user: r.a })), P = p.allTime.pnlHistory.map(x => [x[0], +x[1]]), V = p.allTime.accountValueHistory.map(x => +x[1]), i0 = V.findIndex(v => v > 0); if (i0 < 0 || now - P[i0][0] < 180 * DAY) return null;
+    const s = await ask({ type: "clearinghouseState", user: r.a }, 2); if (+s.marginSummary.totalNtlPos / r.v > 3) return no("borrows a lot");
+    const p = Object.fromEntries(await ask({ type: "portfolio", user: r.a })), P = p.allTime.pnlHistory.map(x => [x[0], +x[1]]), V = p.allTime.accountValueHistory.map(x => +x[1]), i0 = V.findIndex(v => v > 0); if (i0 < 0 || now - P[i0][0] < 180 * DAY) return no("too new");
     let peak = -1 / 0, pv = 0, dd = 0, part = 0; P.forEach(([, x], i) => { if (x > peak) { peak = x; pv = V[i]; } if (peak - x > dd) dd = peak - x; if (pv > 0) part = Math.max(part, (peak - x) / pv); });
-    if (r.top && part > .3) return null;                                                                    // only the winners group must have kept its losses small
-    const s = await ask({ type: "clearinghouseState", user: r.a }, 2); if (+s.marginSummary.totalNtlPos / r.v > 3) return null;
-    const b = await ask({ type: "spotClearinghouseState", user: r.a }); if (b.balances.filter(x => !/^USD/.test(x.coin)).reduce((x, y) => x + +y.entryNtl, 0) > .2 * r.v) return null;   // coins held elsewhere can hide the real bet
-    const f = await fills(r.a, now - 7 * DAY, now), m = f.filter(x => main(x.coin)); if (m.length < 5 || f.length > 400 || m.length < .7 * f.length) return null;
+    if (r.top && part > .3) return no("big losses before");                                                                    // only the winners group must have kept its losses small
+    const b = await ask({ type: "spotClearinghouseState", user: r.a }); if (b.balances.filter(x => !/^USD/.test(x.coin)).reduce((x, y) => x + +y.entryNtl, 0) > .2 * r.v) return no("holds coins elsewhere");   // coins held elsewhere can hide the real bet
+    const f = await ask({ type: "userFillsByTime", user: r.a, startTime: now - 7 * DAY, endTime: now, aggregateByTime: true }), m = f.filter(x => main(x.coin)); if (f.length >= 2000) return no("trades too often"); if (m.length < 5) return no("hardly trades"); if (m.length < .7 * f.length) return no("mostly trades other things");
     return { a: r.a, v: Math.round(r.v), days: Math.round((now - P[i0][0]) / DAY), made: Math.round(P.at(-1)[1]), drop: Math.round(part * 1000) / 1000, score: P.at(-1)[1] / Math.max(dd, 1) };
   };
-  const strong = all.filter(r => r.ap > 0 && r.mp > 0).sort((a, b) => b.ap - a.ap).slice(0, 240).map(r => ({ ...r, top: 1 })), good = (await many(strong, can)).filter(Boolean).sort((a, b) => b.score - a.score);
-  console.log("winners checked", strong.length, "could be copied", good.length); const top = good.slice(0, e.COPY.n); if (top.length < e.COPY.n) throw new Error("Not enough traders");
+  const strong = all.filter(r => r.ap > 0 && r.mp > 0).sort((a, b) => b.ap - a.ap).slice(0, 800).map(r => ({ ...r, top: 1 })), good = (await many(strong, can)).filter(Boolean).sort((a, b) => b.score - a.score);
+  console.log("winners checked", strong.length, "could be copied", good.length, JSON.stringify(why)); const top = good.slice(0, e.COPY.n); if (top.length < e.COPY.n) throw new Error("Not enough traders");
   const r = e.copyRand(20261226), mix = all.filter(x => !top.some(t => t.a === x.a)).sort((a, b) => a.a < b.a ? -1 : 1); for (let j = mix.length - 1; j > 0; j--) { const q = Math.floor(r() * (j + 1)); [mix[j], mix[q]] = [mix[q], mix[j]]; }
   const any = []; let seen = 0; while (any.length < e.COPY.n && mix.length) { const g = mix.splice(0, 12); seen += g.length; any.push(...(await many(g, can)).filter(Boolean)); } any.length = Math.min(any.length, e.COPY.n); console.log("random traders checked", seen, "kept", any.length);
   const from = Math.floor(Date.now() / 6e4) * 6e4, mids = await ask({ type: "allMids" }, 2);
