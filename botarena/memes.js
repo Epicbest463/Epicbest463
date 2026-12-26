@@ -1,6 +1,8 @@
 // The meme coin race. Every rule here was written before the first result came in. Don't edit rules: add a new way instead.
 // A candle is [time ms, open, high, low, close, dollars traded], 5 minutes long.
 const MEME_STAKE = 100, MEME_HOURS = 12;
+// Batches picked on the same day rise and fall together, so days count, not batches.
+const memeDays = batches => new Set(batches.filter(b => b.coins.some(c => c.res)).map(b => Math.floor(b.at / 864e5))).size;
 const MEME_TYPES = [
   { id: "new", name: "Brand new", about: "Launched minutes ago. Anyone can make one for almost nothing." },
   { id: "almost", name: "Almost graduated", about: "At least 40% of the way to leaving the launch site." },

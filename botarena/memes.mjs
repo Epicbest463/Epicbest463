@@ -1,4 +1,6 @@
 // The meme coin race. node memes.mjs = finish every batch that is 12 hours old, then pick a new batch.
+// node memes.mjs hour = the hourly update: see what every open coin is worth right now, finish batches that are due, and pick
+// a new batch once the last one is 12 hours old, so there is always one open (same picking rules).
 // node memes.mjs past = test every graduated coin it can find from 13 to 60 hours ago. Results are kept in memes.json.
 // The free price service allows about 30 requests a minute, so this waits between requests.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -75,6 +77,14 @@ async function alive() {
   }
   save(); const s = e.survival(db.batches); console.log(`STILL ALIVE: checked ${n} now; ${s.checked - s.dead} of ${s.checked} picked coins are alive |`, s.types.filter(t => t.n).map(t => `${t.name} ${t.n - t.dead} of ${t.n}`).join(", "));
 }
+// What each open $100 would be worth if it was sold right now. Uses the same selling math as the real result.
+async function watch() {
+  const now = Date.now(); let n = 0; for (const b of db.batches.filter(b => now < b.at + e.MEME_HOURS * 36e5 && now > b.at && b.coins.some(c => !c.res))) {
+    for (const g of chunk(b.coins, 30)) for (const p of await get(`pools/multi/${g.map(c => c.pair).join(",")}`) || []) { const c = b.coins.find(c => c.pair === p.attributes.address), price = +p.attributes.base_token_price_usd, pool = +p.attributes.reserve_in_usd || 0; if (!c || !(price > 0)) continue; c.now = [now, c.dex !== "pump-fun" && pool < 500 ? -e.MEME_STAKE : e.memeTrade(c, [[b.at, 0, 0, 0, price, 0]], b.at, { hours: e.MEME_HOURS }, false)]; n++; }
+    const have = b.coins.filter(c => c.now?.[0] === now); if (have.length) (b.line ||= []).push([now, Math.round(have.reduce((s, c) => s + c.now[1], 0) / have.length * 100) / 100, have.length]);
+  }
+  save(); console.log("HOURLY: checked", n, "open coins");
+}
 // Coins that graduated 13 to 60 hours ago, found on the launch site's own list, so dead ones are included.
 async function past() {
   const now = Date.now(), all = []; for (const s of ["h24_volume_usd_desc", "h24_tx_count_desc"]) all.push(...await pages("dexes/pump-fun/pools?sort=" + s, 10));
@@ -89,6 +99,11 @@ async function past() {
 }
 if (process.argv[2] === "past") await past();
 else if (process.argv[2] === "alive") await alive();
+else if (process.argv[2] === "hour") {
+  await watch(); for (const b of db.batches) if (Date.now() > b.at + (e.MEME_HOURS + .2) * 36e5) { await finish(b); for (const c of b.coins) delete c.now; delete b.line; }
+  if (Date.now() - db.batches.at(-1).at > (e.MEME_HOURS - .5) * 36e5) await pick();
+  await safety(db.batches.at(-1)); await alive();
+}
 else {
   for (const b of db.batches) if (Date.now() > b.at + (e.MEME_HOURS + .2) * 3600e3) await finish(b);
   if (!db.batches.length || Date.now() - db.batches.at(-1).at > 6 * 3600e3) await pick();
@@ -98,4 +113,4 @@ const say = (name, coins) => { for (const w of e.MEME_WAYS) { const s = e.memeSt
 if (db.past) say("Past graduates", db.past.coins);
 const all = db.batches.flatMap(b => b.coins); for (const t of e.MEME_TYPES) say(t.name, all.filter(c => c.type === t.id)); say("All meme coins", all);
 for (const s of e.signStats(all)) if (s.yes.n || s.no.n) console.log(`Sign "${s.name}": with it ${s.yes.n ? s.yes.avg.toFixed(2) : "none"} per $100 (${s.yes.n} coins), without it ${s.no.n ? s.no.avg.toFixed(2) : "none"} (${s.no.n} coins)${s.enough ? "" : ", too early"}`);
-const b = db.batches.at(-1); if (b) console.log("Newest batch:", new Date(b.at).toISOString(), e.MEME_TYPES.map(t => `${t.name} ${b.coins.filter(c => c.type === t.id).length}`).join(", "), "| busiest day-old pools that are empty:", b.empty.join(" of "));
+const b = db.batches.at(-1); if (b) console.log("Newest batch:", new Date(b.at).toISOString(), e.MEME_TYPES.map(t => `${t.name} ${b.coins.filter(c => c.type === t.id).length}`).join(", "), `| ${db.batches.length} batches on ${new Set(db.batches.map(b => Math.floor(b.at / 864e5))).size} days`, "| busiest day-old pools that are empty:", b.empty.join(" of "));

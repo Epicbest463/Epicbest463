@@ -146,6 +146,14 @@ because old one-minute prices disappear after about 3 days. `node copy.mjs pick`
 "getting worse" check), the Risk page and the meme coin survival rules. `quality.mjs` is the data check that runs with every build.
 `node memes.mjs alive` only checks which picked coins still trade.
 
+## Daily ideas and the hourly update
+
+`drafts.mjs` holds the newest ideas. They are written before testing, then `node factory.mjs <history folder>` tests each one once on every USDT
+coin since 2019, delisted ones included (`node history.mjs <folder>` downloads them, about 6 minutes). All results stay in `factory.json`,
+failures too. The rules for a spark are in `factory-core.mjs` and never change to let an idea pass. `build.mjs` works out each spark's live trades.
+
+`hourly.sh` updates the meme coins (`node memes.mjs hour`), saves `memes.json` and rebuilds the page.
+
 ## Pages
 
 Dashboard (#today), Discovery (#lab), 30-Day Race, Battles, Leaderboard (#strategies), Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100

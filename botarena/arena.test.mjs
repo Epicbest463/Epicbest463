@@ -230,3 +230,14 @@ test("meme survival: dead rules and warnings", () => {
   assert.ok(e.lifeDead([1, -1, 0, 0]) && e.lifeDead([1, 9e4, 50, 9]) && e.lifeDead([1, 499, 50, 99]) && !e.lifeDead([1, null, 50, 10]) && !e.lifeDead([1, 500, 50, 10]));
   assert.equal(e.lifeFlags([[1, 5e4, 1e5, 500], [2, 2e4, 5e3, 50]]).length, 2); const s = e.survival([{ at: 0, coins: [{ type: "new", n: "a", life: [[864e5, -1, 0, 0]] }, { type: "new", n: "b", life: [[864e5, 5e4, 5e4, 90]] }, { type: "old", n: "c" }] }]); assert.equal(s.checked, 2); assert.equal(s.dead, 1); assert.deepEqual(s.ages.map(a => [a.name, a.n, a.dead]), [["About 1 day", 2, 1]]);
 });
+
+test("Idea Factory: no peeking, right level, and live trades start after the idea was written", async () => {
+  const f = await import("./factory-core.mjs"), n = 1200, t = Array.from({ length: n }, (_, i) => Date.UTC(2025, 5, 1) + i * f.H4), wave = s => { const c = Float64Array.from(t, (_, i) => 100 + 20 * Math.sin(i / 9 + s) + 5 * Math.sin(i * 1.7 + s)); return { t, o: Float64Array.from(c, (x, i) => i ? c[i - 1] : x), h: c.map(x => x * 1.02), l: c.map(x => x * .98), c, v: c.map(() => 1e6) }; };
+  const W = { BTC: wave(0), AAA: wave(2) }, M = f.marketOf(Object.values(W).map(b => [b, 0]), t), good = { id: "a", at: t[900], max: 6, enter: x => { const h = x.high(20), l = x.low(20), r = x.rsi(14), e2 = x.ema(20), s = x.sma(50); return i => x.c[i] < h[i] * .9 && x.c[i] > l[i] && r[i] < 60 && e2[i] !== s[i]; } };
+  assert.equal(f.peeks(good, W.AAA, W.BTC, M), false); assert.equal(f.peeks({ enter: x => i => x.c[i + 1] > x.c[i] }, W.AAA, W.BTC, M), true); assert.equal(f.peeks({ enter: x => { const all = x.c.reduce((a, b) => a + b, 0) / x.n; return i => x.c[i] > all; } }, W.AAA, W.BTC, M), true);
+  const T = f.liveTrades({ ...good, enter: good.enter.toString() }, W, M, 0); assert.ok(T.length > 3); assert.ok(T.every(q => q.t >= t[900]));
+  const x = f.view(W.AAA, W.BTC, M); for (const i of [300, 777]) { assert.equal(x.high(20)[i], Math.max(...W.AAA.h.slice(i - 20, i))); assert.equal(x.low(20)[i], Math.min(...W.AAA.l.slice(i - 20, i))); assert.ok(Math.abs(x.sma(50)[i] - W.AAA.c.slice(i - 49, i + 1).reduce((a, b) => a + b, 0) / 50) < 1e-6); }
+  const r = { n: 500, weeks: 80, avg: 1, ex: 3, exOld: 3, exNew: 3, rndOld: 0, rndNew: 0, old: 1, new: 1, late: 1, no3: 1, p: .001, tries: 10 };
+  assert.deepEqual([r, { ...r, tries: 100 }, { ...r, avg: -1 }, { ...r, ex: -1, avg: -3 }, { ...r, rndNew: 4 }, { ...r, n: 50 }].map(f.levelOf), [3, 2, 1, 0, 0, 0]);
+  const L = v => Array.from({ length: 30 }, () => ({ open: false, pl: v, ex: v })); assert.deepEqual([f.liveState(L(1)).state, f.liveState(L(-1)).state, f.liveState(L(-1).slice(1)).state], ["Still alive", "Dropped", "Testing"]);
+});
