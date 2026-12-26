@@ -206,3 +206,13 @@ test("ideas from two devices: the same idea counts once, and broken ones are dro
   const s = { entry: ["drop", 6, 10], filter: "any", stop: .12, take: .12, max: 6, fee: "ex" }, o = { ...s, max: 18 }, l = e.ideaMerge([{ s, at: 5, r: { n: 1 } }, { s: o, at: 9, r: {} }], [{ s, at: 3 }, { s: { ...s, fee: "constructor" }, at: 1 }, { s: { ...s, entry: ["drop", 6, 11] }, at: 1 }, null, { at: 4 }]);
   assert.equal(l.length, 2); assert.deepEqual(l.map(x => x.at), [9, 3]); assert.deepEqual(l[1].r, { n: 1 });
 });
+test("copy test: copies the share, sells the same share, respects $10, 3x and going broke", () => {
+  const { COPY, copyCost, copyNew, copyFill, copyHour, copyEq, copyNet } = e, f = copyCost("BTC"); let S = copyNew();
+  copyFill(S, { t: 1, c: "BTC", px: 50, pre: 0, post: 10, av: 1000 }); near(S.pos.BTC.q, 1, "half the account = $50"); near(S.cash, 50 - 50 * f, "cash");
+  copyHour(S, 2, { BTC: 60 }, { BTC: .001 }); near(copyEq(S), 110 - 50 * f - .06, "price and funding");
+  copyFill(S, { t: 3, c: "BTC", px: 60, pre: 10, post: 5, av: 9999 }); near(S.pos.BTC.q, .5, "sells half"); copyFill(S, { t: 4, c: "BTC", px: 60, pre: 5, post: 4.9, av: 1000 }); near(S.pos.BTC.q, .5, "under $10 is skipped"); copyFill(S, { t: 5, c: "BTC", px: 60, pre: 4.9, post: 0, av: 1000 }); assert.deepEqual(S.pos, {}); near(S.cash, 110 - .06 - 110 * f, "all back"); near(copyNet(S), S.cash, "net");
+  S = copyNew(); copyFill(S, { t: 1, c: "DOGE", px: 1, pre: 0, post: -9000, av: 1000 }); near(S.pos.DOGE.q, -100 * COPY.lev, "3 times at most, betting down"); copyHour(S, 2, { DOGE: 1.4 }, {}); assert.equal(S.bust, 2); assert.equal(copyNet(S), 0); copyFill(S, { t: 3, c: "BTC", px: 1, pre: 0, post: 9, av: 10 }); assert.equal(copyNet(S), 0);
+  S = copyNew(); copyFill(S, { t: 1, c: "BTC", px: 50, pre: 10, post: 5, av: 1000 }); assert.deepEqual(S.pos, {}, "a sale of something never copied does nothing");
+  copyFill(S, { t: 1, c: "BTC", px: 50, pre: 0, post: 10, av: 1000 }); copyFill(S, { t: 2, c: "BTC", px: 50, pre: 10, post: -10, av: 1000 }); assert.ok(S.pos.BTC.q < -.99 && S.pos.BTC.q > -1, "turns around");
+  assert.ok(e.copyLuck([9, 9, 9, 9, 9, 9], [1, 1, 1, 1, 1, 1]) < .02); assert.ok(e.copyLuck([1, 2, 3], [1, 2, 3]) > .4);
+});

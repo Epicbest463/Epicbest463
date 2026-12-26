@@ -138,6 +138,10 @@ question. The artifact must declare `db`, `user` and `sample`.
 `coins.js` works out the coin map: price changes and how alike the 8 coins move over 90 days. "Since your last visit" on the
 Dashboard compares with what this device saw last time. Tested ideas sync through `data/users/<viewer id>/lists/ideas`.
 
+`copy.js` holds the Copy Test's rules, fixed on December 26 2026: 20 past winners and 20 random public Hyperliquid traders, a fake $100
+copying each one for 56 days. `node copy.mjs` brings it up to date from public data (no account, no keys, no orders). Commit `copy.json`,
+because old one-minute prices disappear after about 3 days. `node copy.mjs pick` chose the traders and refuses to run twice.
+
 ## Pages
 
 Dashboard (#today), Discovery (#lab), 30-Day Race, Battles, Leaderboard (#strategies), Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100
