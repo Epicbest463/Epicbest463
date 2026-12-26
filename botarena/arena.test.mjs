@@ -199,3 +199,10 @@ test("meme danger signs: the pool isn't an owner, and missing facts stay missing
 test("assistant: invented numbers are caught, rounded and known ones aren't", () => {
   const f = "Crash Catcher | 99.44 | 68% | 5,964 trades | -$1.89"; assert.deepEqual(e.askUnknown("It won 68% [S], lost $1.89 (about $1.9) in 5,964 trades and 3 ways [J6].", [f]), []); assert.deepEqual(e.askUnknown("It made $42.10 and won 71% of trades.", [f]), ["42.10", "71"]); assert.deepEqual(e.askSources("a [S] b [J6] c [S]"), ["S", "J6"]);
 });
+test("coin map: two copies of a coin score 1, and 8 copies are worth 1 bet", () => {
+  const q = structuredClone(m); for (const c of e.COINS) q[c].c = Float64Array.from(m.BTC.c); const k = e.coinMap(q, 60); near(k.avg, 1, "same"); near(k.bets, 1, "bets"); const r = e.coinMap(m, 60); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { near(r.m[i][j], r.m[j][i], "mirror"); assert.ok(Math.abs(r.m[i][j]) <= 1 + 1e-9); } const i = e.lastFullDay(m.BTC.t); assert.equal((m.BTC.t[i] + 144e5) % 864e5, 0); assert.ok(i <= m.BTC.n - 2); near(r.change[0][1], m.BTC.c[i] / m.BTC.c[i - 42] - 1, "week");
+});
+test("ideas from two devices: the same idea counts once, and broken ones are dropped", () => {
+  const s = { entry: ["drop", 6, 10], filter: "any", stop: .12, take: .12, max: 6, fee: "ex" }, o = { ...s, max: 18 }, l = e.ideaMerge([{ s, at: 5, r: { n: 1 } }, { s: o, at: 9, r: {} }], [{ s, at: 3 }, { s: { ...s, fee: "constructor" }, at: 1 }, { s: { ...s, entry: ["drop", 6, 11] }, at: 1 }, null, { at: 4 }]);
+  assert.equal(l.length, 2); assert.deepEqual(l.map(x => x.at), [9, 3]); assert.deepEqual(l[1].r, { n: 1 });
+});

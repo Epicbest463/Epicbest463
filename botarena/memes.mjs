@@ -59,7 +59,7 @@ async function pick() {
 }
 // Safety facts from GoPlus, saved once, while the batch is under an hour old. Later would be hindsight, so then it stays empty.
 async function safety(b) {
-  for (const c of b.coins) {
+  for (let pass = 0; pass < 3; pass++) for (const c of b.coins) {   // the free service skips some, so ask again
     if (c.safe || Date.now() - b.at > 36e5) continue;
     const { stdout } = await run("curl", ["-sS", "-m", "15", "https://api.gopluslabs.io/api/v1/solana/token_security?contract_addresses=" + c.token]).catch(() => ({ stdout: "{}" })); let g; try { g = JSON.parse(stdout).result?.[c.token]; } catch {}
     if (g) { c.safe = e.memeSafe(g, [c.pair, ...(g.dex || []).map(d => d.id)], Date.now()); save(); } await wait(2100);

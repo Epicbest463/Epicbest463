@@ -82,6 +82,7 @@ li>.open{padding:10px 0;flex:1}.cmp .open{display:inline-block;padding:6px 0}
 }
 .yr{display:grid;grid-template-columns:44px 1fr 70px;gap:10px;align-items:center;padding:4px 0;font-size:15px}.yr i{display:block;height:12px;border-radius:4px}.yr b{text-align:right}
 header *{white-space:nowrap}header h1,header #title,header #keys *{white-space:normal}
+.hm.co{grid-template-columns:52px repeat(8,minmax(0,1fr));max-width:620px;margin-top:4px}.hm.co b{grid-column:auto;font-size:14px;padding:0}.hm.co span{color:var(--ink);border-radius:6px;padding:9px 0;font-variant-numeric:tabular-nums}.hm.co.hd{position:static;padding:0}.hm.co.hd b{display:block}.hm.co.hd span{color:var(--dim);font-size:13px;padding:2px 0}
 .hm{display:grid;grid-template-columns:minmax(150px,260px) repeat(8,minmax(0,1fr));gap:4px;align-items:center;margin-top:4px;max-width:900px;font-size:15px}.hm span{text-align:center;color:var(--dim);font-size:14px}.hm b{font-weight:700;padding-right:8px;line-height:1.25}.hm button{padding:0;min-height:44px;border:0;border-radius:6px;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}.hm button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-1px;background-clip:border-box}
 @media(max-width:640px){.hm{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin-top:12px}.hm b{grid-column:1/-1}.hm:first-child{position:sticky;top:0;z-index:2;background:var(--bg);padding-block:6px}.hm:first-child b{display:none}}
 #mtype b,#msign td+td b{white-space:nowrap}@media(max-width:640px){#mtype :is(td,th)+:is(td,th){font-size:13px;padding-inline:3px 1px}#mtype td{font-size:14px;padding-left:0}#mtype td+td .note{font-size:13px}}
@@ -117,6 +118,8 @@ header *{white-space:nowrap}header h1,header #title,header #keys *{white-space:n
  <div data-lab="ask" hidden><h2>Ask about our results</h2><p class="note" id="asknote" style="margin-top:6px;max-width:70ch"></p>
  <div id="askbox" hidden><div class="chips" id="askex" style="margin-bottom:0"></div><form id="askf"><input id="askq" maxlength="400" placeholder="Why do quick trades lose?" aria-label="Your question" autocomplete="off"><button id="askgo">Ask</button></form></div>
  <div id="askout" aria-live="polite" style="max-width:70ch;margin-top:20px"></div></div>
+ <div data-lab="coins" hidden><h2>How the coins are doing</h2><p class="note" id="cmnote" style="margin:6px 0 12px"></p><div class="scroll"><table><thead><tr><th>Coin</th><th>1 day</th><th>7 days</th><th>30 days</th><th>90 days</th></tr></thead><tbody id="cmchg"></tbody></table></div>
+ <h2 style="margin-top:44px">Do they move together?</h2><p id="cmsay" style="margin:8px 0 14px;max-width:70ch"></p><div id="cmmap" role="img"></div><p class="note" style="margin-top:10px">100 means two coins always move together. 0 means there's no link. Based on daily changes over the last 90 days.</p></div>
  <div data-lab="hours" hidden><h2>Does holding for only hours work?</h2><div id="hrsay" style="max-width:70ch"></div>
  <h2 style="margin-top:44px">Every way to buy, every holding time</h2><p class="note" style="margin:6px 0 12px">Average profit per fake $100 trade. Press a box for its details.</p><div class="chips" id="hrfee"></div><div id="hrmap" style="margin-top:14px"></div><div id="hrone" aria-live="polite" style="max-width:70ch"></div>
  <h2 style="margin-top:44px">What a trade really costs</h2><div id="hrcost" style="max-width:70ch"></div></div>
@@ -145,7 +148,7 @@ header *{white-space:nowrap}header h1,header #title,header #keys *{white-space:n
  <h2 style="margin-top:44px">Check any coin</h2><p class="note" style="margin-top:6px">Paste a coin's address, or type its name. This looks up its size, age and chart, and points out danger signs.</p><form id="tokf" style="max-width:560px"><input id="tok" placeholder="Coin address or name" aria-label="Coin address or name" autocomplete="off"><button>Check coin</button></form><p id="toknet" class="note" style="margin-top:12px" hidden>This needs to look up live data, and this page can't reach the internet. It works in the downloaded file, opened in a browser.</p><div id="tokout" aria-live="polite" style="max-width:560px"></div>
 </section>
 <section id="today" class="band" hidden style="padding-top:26px">
- <h2>Still in the running</h2><p class="note" style="margin-top:6px">The best candidates we have. Crash Catcher is the only one of our 60 first bots that passed every test on old prices. The other three won the Bot Lab, out of 10,000 bots. But all four buy crashes, and that did badly in the bigger <a href="#lab">Crash Test</a>. New prices will decide.</p><div id="trial"></div><p class="note" id="plannote" style="margin-top:10px"></p><ul class="log" id="plans"></ul>
+ <div id="since" hidden style="margin-bottom:40px"><h2>Since your last visit</h2><ul class="log" id="sincelist"></ul></div><h2>Still in the running</h2><p class="note" style="margin-top:6px">The best candidates we have. Crash Catcher is the only one of our 60 first bots that passed every test on old prices. The other three won the Bot Lab, out of 10,000 bots. But all four buy crashes, and that did badly in the bigger <a href="#lab">Crash Test</a>. New prices will decide.</p><div id="trial"></div><p class="note" id="plannote" style="margin-top:10px"></p><ul class="log" id="plans"></ul>
  <h2 style="margin-top:44px" id="tracehead"></h2><p class="note" id="tracenote" style="margin-top:6px"></p><ul class="log" id="trace"></ul><p style="margin-top:14px"><a href="#month" class="btn">Open the race</a></p>
  <h2 style="margin-top:44px">Bot journal</h2><p class="note" id="jnote" style="margin-top:6px"></p><div class="tools" style="padding-bottom:4px"><label>Show<select id="jbot"></select></label></div><ul class="log jr" id="journal"></ul><div id="journalmore"></div>
  <h2 style="margin-top:44px">What we know so far</h2><div id="known" style="margin-top:12px"></div>
@@ -316,7 +319,7 @@ function today() {
   $("keys").innerHTML = [[began ? `Day ${Math.floor(d) + 1}` : "Not started", `of ${TRIAL_DAYS} days of live practice`], [`${up} of 100`, "strategies are up on new prices"], [usd(H), "left of $100 if you just held"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
   const step = (name, now, goal) => `<div><div style="display:flex;justify-content:space-between;font-size:15px"><span>${name}</span><b>${now} of ${goal}</b></div><div class="bar"><i style="width:${Math.min(100, now / goal * 100)}%"></i></div></div>`;
   $("trial").innerHTML = ok.map(b => { const l = res[b.id].live, k = R[b.id]; return `<div class="run"><div class="who">${tile(b)}<div><button class="open" data-b="${b.id}">${esc(b.name)}</button>${maker(b)}</div></div>${step("Days", Math.min(TRIAL_DAYS, Math.floor(d)), TRIAL_DAYS)}${step("Finished trades", Math.min(TRIAL_TRADES, l.done), TRIAL_TRADES)}<div><b style="font-size:24px" class="${tone(l.net - STAKE)}">${usd(l.net)}</b><br><span class="note">from $100, and holding has ${usd(H)}</span></div></div>`; }).join("") || `<p style="margin-top:12px">None right now.</p>`;
-  plans(ok.map(b => b.id)); journal();
+  plans(ok.map(b => b.id)); journal(); since();
   $("trial").innerHTML += LAB.final.map((f, i) => { const T = LAB.live.t[i], dn = T.filter(q => !q.open), p = dn.length ? total(dn.map(q => q.pl)) / dn.length : null; return `<div class="run"><div class="who">${tile(gang()[3 + i])}<div><a href="#lab" style="color:inherit"><b>${esc(f.name)}</b></a><small>Bot Lab finalist</small></div></div>${step("Finished live trades", dn.length, 30)}<div>${T.length > dn.length ? `${T.length - dn.length} open now` : ""}</div><div><b style="font-size:${p === null ? 16 : 24}px" class="${tone(p || 0)}">${p === null ? "No trades yet" : (p < 0 ? "−" : "+") + usd(Math.abs(p))}</b><br><span class="note">${p === null ? "waiting for a crash" : "per $100 trade, live"}</span></div></div>`; }).join("");
   $("tracehead").textContent = run ? `30-Day Race: day ${Math.min(30, Math.ceil((x.z - x.a) / 6))} of 30` : "30-Day Race: how the last past round ended";
   $("tracenote").textContent = `${run ? "" : `The first live round starts ${stamp(RACE_FROM)}. `}Each strategy trades one $100 pot again and again. ${w ? "" : "Nobody is above $100. "}Just holding has ${usd(x.hold.net)}.`;
@@ -374,7 +377,7 @@ function meter(id) {
   return `<h3 style="margin-top:18px">Risk meter: ${["low", "medium", "high"][lv]}</h3><div class="risk" role="img" aria-label="Worst drop ${p} percent"><i style="width:${Math.max(2, p)}%;background:var(--${["good", "f3", "bad"][lv]})"></i></div><dl class="facts" style="margin:8px 0 12px">${rows([["Worst drop in one 30-day round", `${usd(r.from)} fell to ${usd(r.to)}`], ["Most losing trades in a row", String(r.streak)], ["Worst ending for $100", usd(r.worst)]])}</dl><p><b>When would you quit?</b> If your $100 fell to:</p><div id="quit" data-of="${id}">${quitBox(id)}</div>`;
 }
 const plus = v => `${v < 0 ? "−" : "+"}${usd(Math.abs(v))}`;
-const LTAB = { idea: "Test an idea", ask: "Ask Claude", hours: "Holding hours", crash: "Crash Test", knock: "10,000 bots", other: "Teams and bets", log: "Journal" };
+const LTAB = { idea: "Test an idea", ask: "Ask Claude", coins: "Coin map", hours: "Holding hours", crash: "Crash Test", knock: "10,000 bots", other: "Teams and bets", log: "Journal" };
 function crashTest() {
   const X = CRASH, R = [...X.res].sort((a, b) => b.avg - a.avg), years = Math.round((X.to - X.from) / 31557600000), sure = R.filter(q => q.lo > 0), beat = R.filter(q => q.avg > q.rnd).length, broke = R.filter(q => q.broke).length, by = id => R.find(q => q.id === id), mid = l => [...l].sort((a, b) => a - b)[l.length >> 1], A = by("alone"), M = by("market"), C = by("catcher");
   $("title").textContent = sure.length ? `${sure.length} crash ${sure.length > 1 ? "bots hold" : "bot holds"} up in the big test` : "Buying crashes isn't the method yet";
@@ -430,7 +433,7 @@ function ideaPage() {
   if (!$("ik").options.length) { const pc = l => l.map(v => [v, v ? `${Math.round(v * 100)}%` : "Never"]); $("ik").innerHTML = opts(Object.entries(IKIND)); $("ifl").innerHTML = opts(Object.entries(IFIL)); $("itk").innerHTML = opts(pc(LAB_TAKE)); $("ist").innerHTML = opts(pc(LAB_STOP)); $("imx").innerHTML = opts(LAB_MAX.map(n => [n, labHours(n)])); $("ife").innerHTML = opts(Object.entries(IDEA_FEE).map(([k, v]) => [k, v[0]])); ideaSet(L[0]?.s || { entry: ["drop", 6, 10], filter: "any", take: .12, stop: .12, max: 6, fee: "fomo" }); }
   $("title").textContent = L.length ? L.length === 1 ? `Your first idea: ${L[0].r.verdict.toLowerCase()}` : `${good || "None"} of your ${L.length} ideas ${good === 1 ? "is" : "are"} worth watching` : "Got an idea? Test it.";
   $("keys").innerHTML = L.length ? [[String(L.length), "different ideas tested"], [`1 in ${20 * L.length}`, "is how rare a result must be to pass now"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("") : "";
-  $("inote").textContent = L.length ? "Every different idea you test makes passing harder. That's fair: try enough ideas and one will look great by luck. Ideas are saved on this device only." : "Nothing here yet. Your ideas get saved on this device.";
+  $("inote").textContent = L.length ? `Every different idea you test makes passing harder. That's fair: try enough ideas and one will look great by luck. ${ideaBox ? "Your phone and PC share this list." : "Ideas are saved on this device only."}` : "Nothing here yet.";
   $("ilist").innerHTML = cutTo("ilist", L, 8).map(x => { const n = ideas().indexOf(x), a = market.BTC.t.findIndex(t => t + H4 > x.at), T = a < 0 ? [] : ideaTrades(x.s, market, ideaSignals(x.s, market, mood()), a, market.BTC.n, 0, "open").filter(t => !t.open), v = x.r; return `<details class="row"><summary style="grid-template-columns:1fr auto"><span class="nm"><b>${esc(entryText(x.s.entry))}</b><small style="color:var(--${ICOL[v.verdict] || "dim"});font-weight:700">${v.verdict}</small></span><span class="n ${tone(v.avg || 0)}">${v.avg === null ? "No trades" : plus(v.avg)}<small>per trade</small></span></summary><div class="more" style="padding-left:0"><p>${esc(ideaText(x.s))}</p><dl class="facts" style="margin:12px 0">${rows([["Tested on", stamp(x.at)], ["Trades in the test", String(v.n)], ["New trades since then", String(T.length)], ["Average of the new trades", T.length ? plus(meanOf(T.map(t => t.pl))) : "None finished yet"]])}</dl><button data-iset="${n}">Load it into the form</button></div></details>`; }).join("");
 }
 function ideaShow(s, r, again) {
@@ -439,7 +442,7 @@ function ideaShow(s, r, again) {
 }
 function ideaSave(s) {
   const L = ideas(), k = ideaKey(s), old = L.find(x => ideaKey(x.s) === k), tries = L.length + (old ? 0 : 1), r = testIdea(s, market, mood(), W.past[0], W.recent[1], tries);
-  if (old) old.r = r; else { for (const x of L) if (x.r.verdict === "Worth watching") x.r = testIdea(x.s, market, mood(), W.past[0], W.recent[1], tries); L.unshift({ s, r, at: Date.now() }); } keep(); return { r, again: !!old };
+  if (old) old.r = r; else { for (const x of L) if (x.r.verdict === "Worth watching") x.r = testIdea(x.s, market, mood(), W.past[0], W.recent[1], tries); L.unshift({ s, r, at: Date.now() }); } keep(); ideaPush(); return { r, again: !!old };
 }
 // ---------- the research assistant ----------
 const ASK = { talk: [], ai: null, busy: null }, ASKEX = ["What is our best strategy so far?", "Why do quick trades lose?", "Do meme coins do better?", "Think of a new idea and test it"], ASKSRC = { S: "Leaderboard", R: "30-Day Race", L: "Live test", M: "Meme coins", H: "Holding hours", C: "Crash Test", W: "Following the winner", I: "Your tested ideas", T: "Tests for this answer" };
@@ -477,13 +480,41 @@ async function ask(q) {
   } catch (e) { const c = e?.code; if (c === "not_granted") { ASK.ai = false; askPage(); $("asknote").textContent = "Claude isn't allowed on this page. Reload and allow it to ask questions."; } $("askout").innerHTML = `<p class="note">${stop.signal.aborted ? "Stopped." : c === "rate_limited" ? "You've asked a lot for now. Try again in a few minutes." : "Claude couldn't answer this time. Try again."}</p>`; }
   finally { ASK.busy = null; b.textContent = "Ask"; }
 }
+function coinPage() {
+  const K = coinMap(market), avg = Math.round(K.avg * 100), sh = v => `color-mix(in oklab,var(--slab) ${Math.round(Math.max(0, v) * 55)}%,var(--panel))`;
+  $("title").textContent = K.avg > .6 ? "The 8 coins mostly move together" : K.avg > .3 ? "The 8 coins often move together" : "The 8 coins move on their own"; $("keys").innerHTML = [[String(avg), "out of 100: how alike they move"], [K.bets.toFixed(1), "separate bets is what all 8 are worth"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
+  $("cmnote").textContent = `Price changes up to ${stamp(K.to)}.`; $("cmchg").innerHTML = COINS.map((c, i) => `<tr><td><b>${c}</b></td>${K.change[i].map(v => v === null ? "<td>No data</td>" : `<td class="${tone(v)}">${pct(v)}</td>`).join("")}</tr>`).join("");
+  $("cmsay").innerHTML = `Buying all 8 coins sounds safe, because you don't depend on just one. But when they fall together, it doesn't help much. Right now, all 8 protect you about as well as <b>${K.bets.toFixed(1)} coins that have nothing to do with each other</b>. That's also why 100 trades on one crash day count as one lucky or unlucky day, not 100.`;
+  $("cmmap").setAttribute("aria-label", `How alike the coins move, from 0 to 100. The average pair scores ${avg}.`); $("cmmap").innerHTML = `<div class="hm co hd"><b></b>${COINS.map(c => `<span>${c}</span>`).join("")}</div>` + K.m.map((l, i) => `<div class="hm co"><b>${COINS[i]}</b>${l.map((v, j) => i === j ? `<span style="color:var(--dim)">·</span>` : `<span style="background:${sh(v)}">${Math.round(v * 100)}</span>`).join("")}</div>`).join("");
+}
+// What changed since this device last opened the site. The last visit only moves on after 3 hours, so a reload doesn't clear the list.
+const NEWVISIT = !(Date.now() - save.visit?.t < 3 * 36e5); if (NEWVISIT) save.before = save.visit || null;
+const VISIT = Number.isFinite(save.before?.t) ? save.before : null; let noted = false;
+function sinceNow() { const x = racing().live[0]; return { t: Date.now(), n: Object.fromEntries(HUNDRED.map(b => [b.id, label(b.id)])), top: x && x.rows[0].net > 100 + 1e-9 ? x.rows[0].b.id : "", race: x ? x.a : 0 }; }
+function since() {
+  const now = sinceNow(), out = [], add = (href, a, b) => out.push(`<li><span><a href="#${href}" style="color:inherit"><b>${a}</b></a><br><span class="note">${b}</span></span></li>`); if (NEWVISIT && !noted) { noted = true; save.visit = now; keep(); }
+  if (!VISIT) return; const v = VISIT;
+  for (const b of HUNDRED) if (v.n?.[b.id] && v.n[b.id] !== now.n[b.id]) add("strategies", `${esc(b.name)}: ${now.n[b.id].toLowerCase()}`, `Its label was "${esc(String(v.n[b.id]).toLowerCase())}" before.`);
+  const live = LAB.live.t.flatMap((T, i) => T.filter(q => q.t > v.t).map(q => ({ q, name: [...LAB.final, ...CRASH_LIVE][i].name }))); if (live.length) add("lab", `The crash bots made ${live.length} new ${live.length === 1 ? "trade" : "trades"}`, esc([...new Set(live.map(x => x.name))].join(", ")) + ".");
+  if (now.race && v.race && now.race !== v.race) add("month", "A new race round started", "Everyone is back at $100."); else if (now.top && now.top !== v.top) { const x = racing().live[0].rows[0]; add("month", `${esc(x.b.name)} leads the race`, `It has ${usd(x.net)}. ${v.top ? `${esc(bot(v.top)?.name || "Another strategy")} led before.` : "Nobody was above $100 before."}`); }
+  const ex = JOURNAL.filter(q => q.at > v.t); for (const q of ex.slice(-2)) add("lab", `New experiment: ${esc(q.name)}`, esc(q.answer));
+  const mb = MEMES.batches.filter(b => b.coins.some(c => c.res) && b.at + MEME_HOURS * 36e5 > v.t && b.at + MEME_HOURS * 36e5 <= DATA.at), mc = memeStats(mb.flatMap(b => b.coins), "h12"); if (mc.n) add("memes", `${mc.n} meme coin trades finished`, `They ${mc.avg < 0 ? "lost" : "made"} ${usd(Math.abs(mc.avg))} per $100 on average.`);
+  $("since").hidden = false; $("sincelist").innerHTML = out.join("") || `<li><span class="note">Nothing big has changed since ${stamp(v.t)}.</span></li>`;
+}
+// Tested ideas also go to the site's own database, so a phone and a PC share one list.
+let ideaBox = null, ideaGone = new Set(), ideaBusy = false;
+async function ideaPush() { if (!ideaBox || ideaBusy) return; ideaBusy = true; try { for (const x of [...ideas()]) { const id = ideaId(x.s); if (ideaGone.has(id)) continue; await ideaBox.doc(id).set({ s: { ...x.s, entry: [...x.s.entry] }, at: x.at }); ideaGone.add(id); } } catch { } ideaBusy = false; }
+function ideaPull(docs) {
+  ideaGone = new Set(docs.map(d => d.id)); const was = ideas().length, L = save.ideas = ideaMerge(ideas(), docs.map(d => { const q = d.data(); return { s: q.s && { ...q.s, entry: [...(q.s.entry || [])] }, at: q.at }; })); if (L.length === was && L.every(x => x.r)) return ideaPush();
+  for (const x of L) if (!x.r || x.r.verdict === "Worth watching") x.r = testIdea(x.s, market, mood(), W.past[0], W.recent[1], L.length); keep(); if (view() === "lab" && (LTAB[save.lab] ? save.lab : "idea") === "idea") ideaPage(); ideaPush();
+}
 async function ideaRun(s) {
   const b = $("igo"); b.disabled = true; $("iout").innerHTML = `<p class="note">Testing…</p>`; await new Promise(r => setTimeout(r, 30));
   try { const { r, again } = ideaSave(s); ideaPage(); ideaShow(s, r, again); } finally { b.disabled = false; }
 }
 function lab() {
   const at = LTAB[save.lab] ? save.lab : "idea"; $("labtabs").innerHTML = Object.entries(LTAB).map(([k, n]) => `<button data-ltab="${k}" aria-pressed="${k === at}">${n}</button>`).join(""); document.querySelectorAll("[data-lab]").forEach(q => q.hidden = q.dataset.lab !== at);
-  labKnock(); if (at === "idea") ideaPage(); if (at === "ask") askPage(); if (at === "hours") hoursTest(); if (at === "log") logbook(); if (at === "crash") crashTest(); if (at === "other") { $("title").textContent = "What else we tried"; $("keys").innerHTML = ""; }
+  labKnock(); if (at === "idea") ideaPage(); if (at === "ask") askPage(); if (at === "coins") coinPage(); if (at === "hours") hoursTest(); if (at === "log") logbook(); if (at === "crash") crashTest(); if (at === "other") { $("title").textContent = "What else we tried"; $("keys").innerHTML = ""; }
 }
 function labKnock() {
   const L = LAB, [a, b] = L.left, big = n => n.toLocaleString("en-US"), bars = [["Start", L.made, L.made, "bots made from random parts"], ["Round 1", a[0], b[0], `made money in ${Math.round((L.cuts[0] - L.from) / 2592e6)} months`], ["Round 2", a[1], b[1], "made money again in the next 4"], ["Round 3", a[2], b[2], "and again in the last 4"]], T = L.live.t, done = T.flat().filter(q => !q.open).length;
@@ -665,6 +696,7 @@ $("mreset").onclick = () => { if (!sure) { sure = true; $("mreset").textContent 
     if (!window.claude?.use) return off();
     const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]), id = db && await user?.id(); if (!id) return off();
     const box = db.collection("data/users/" + id);
+    try { const ib = db.collection("data/users/" + id + "/lists/ideas"); ib.onSnapshot(s => { if (s.metadata.fromCache) return; ideaBox = ib; ideaPull(s.docs); }, () => { ideaBox = null; }); } catch { }
     box.onSnapshot(s => { cloud = s.docs.map(d => ({ ...d.data(), id: d.id })); if (!s.metadata.fromCache) { clearTimeout(timer); cloudState = "on"; store = box; sync(); } again(); }, off);
   } catch { off(); }
 })();

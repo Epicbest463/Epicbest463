@@ -135,6 +135,9 @@ and ideas that passed are judged again after each new one. Ideas and their new t
 the artifact's `sample` capability, and flags any number in the answer that isn't in them. Claude may run up to 3 real idea tests per
 question. The artifact must declare `db`, `user` and `sample`.
 
+`coins.js` works out the coin map: price changes and how alike the 8 coins move over 90 days. "Since your last visit" on the
+Dashboard compares with what this device saw last time. Tested ideas sync through `data/users/<viewer id>/lists/ideas`.
+
 ## Pages
 
 Dashboard (#today), Discovery (#lab), 30-Day Race, Battles, Leaderboard (#strategies), Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100

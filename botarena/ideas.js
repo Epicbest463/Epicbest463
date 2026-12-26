@@ -22,3 +22,8 @@ function ideaVerdict(r) {
   if (r.n && r.avg <= 0) return "Losing"; if (r.n < IDEA_MIN) return "Too few trades"; if (!(r.early > 0 && r.late > 0)) return "Worked in one part only";
   return r.p > .05 / r.tries ? "Could be luck" : "Worth watching";
 }
+// Is this a rule we can test? Saved ideas come back from outside, so they get checked first.
+const ideaOk = s => !!s && Array.isArray(s.entry) && LAB_ENTRY.some(e => String(e) === String(s.entry)) && LAB_FILTER.includes(s.filter) && LAB_STOP.includes(s.stop) && LAB_TAKE.includes(s.take) && LAB_MAX.includes(s.max) && Object.hasOwn(IDEA_FEE, s.fee);
+const ideaId = s => ideaKey(s).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "");
+// Two devices' lists become one. The same idea counts once, from the first time it was tested. Newest first.
+function ideaMerge(a, b) { const m = new Map(); for (const x of [...a, ...b]) { if (!ideaOk(x?.s) || !Number.isFinite(x.at)) continue; const k = ideaKey(x.s), o = m.get(k); if (!o || x.at < o.at) m.set(k, o ? { ...x, r: o.r || x.r } : x); } return [...m.values()].sort((x, y) => y.at - x.at); }
