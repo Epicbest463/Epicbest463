@@ -216,3 +216,17 @@ test("copy test: copies the share, sells the same share, respects $10, 3x and go
   copyFill(S, { t: 1, c: "BTC", px: 50, pre: 0, post: 10, av: 1000 }); copyFill(S, { t: 2, c: "BTC", px: 50, pre: 10, post: -10, av: 1000 }); assert.ok(S.pos.BTC.q < -.99 && S.pos.BTC.q > -1, "turns around");
   assert.ok(e.copyLuck([9, 9, 9, 9, 9, 9], [1, 1, 1, 1, 1, 1]) < .02); assert.ok(e.copyLuck([1, 2, 3], [1, 2, 3]) > .4);
 });
+test("strategy profile: matches the report card, months multiply back, and parts cover every trade", () => {
+  const get = e.signals(m), sig = e.signals100(m, get), mood = e.moods(m), W = e.windows(m.BTC.t);
+  for (const id of ["turtle", "hold", "crash"]) {
+    const p = e.profileOf(m, sig, id, mood); near(p.curve[0], 100, "start"); near(p.months.reduce((x, q) => x * (1 + q.r), 100), p.curve.at(-1), id + " months"); assert.equal(p.trades.length, e.COINS.reduce((s, c) => s + e.account(m[c], sig(id, c), c, W.past[0], W.live[1], "fomo", false, 100).trips.length, 0)); assert.equal(e.spreadOf(p.trades).reduce((s, q) => s + q.k, 0), p.trades.length); assert.ok(p.fall.every(f => f <= 0 && f >= -1)); assert.equal(p.kind[0].k + p.kind[1].k, p.trades.length); assert.equal(p.kind[2].k + p.kind[3].k, p.trades.length); assert.ok(p.busy >= 0 && p.busy <= 1 + 1e-9);
+  }
+  const x = e.exposure(m, sig); assert.ok(x.invested <= x.worth + 1e-6); near(Object.values(x.coins).reduce((s, c) => s + c.usd, 0), x.invested, "coins add up");
+});
+test("getting worse needs a real gap, and enough trades", () => {
+  const t = (n, r, part) => Array.from({ length: n }, (_, i) => ({ r: r + (i % 2 ? .01 : -.01), part })); assert.equal(e.fading([...t(20, .05, 0), ...t(20, -.05, 1)]).say, "Getting worse"); assert.equal(e.fading([...t(20, .001, 0), ...t(20, 0, 1)]).say, "No clear change"); assert.equal(e.fading([...t(20, .05, 0), ...t(5, -.05, 1)]).say, "Too few trades");
+});
+test("meme survival: dead rules and warnings", () => {
+  assert.ok(e.lifeDead([1, -1, 0, 0]) && e.lifeDead([1, 9e4, 50, 9]) && e.lifeDead([1, 499, 50, 99]) && !e.lifeDead([1, null, 50, 10]) && !e.lifeDead([1, 500, 50, 10]));
+  assert.equal(e.lifeFlags([[1, 5e4, 1e5, 500], [2, 2e4, 5e3, 50]]).length, 2); const s = e.survival([{ at: 0, coins: [{ type: "new", n: "a", life: [[864e5, -1, 0, 0]] }, { type: "new", n: "b", life: [[864e5, 5e4, 5e4, 90]] }, { type: "old", n: "c" }] }]); assert.equal(s.checked, 2); assert.equal(s.dead, 1); assert.deepEqual(s.ages.map(a => [a.name, a.n, a.dead]), [["About 1 day", 2, 1]]);
+});

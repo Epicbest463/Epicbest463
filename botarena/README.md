@@ -142,6 +142,10 @@ Dashboard compares with what this device saw last time. Tested ideas sync throug
 copying each one for 56 days. `node copy.mjs` brings it up to date from public data (no account, no keys, no orders). Commit `copy.json`,
 because old one-minute prices disappear after about 3 days. `node copy.mjs pick` chose the traders and refuses to run twice.
 
+`profile.js` works out everything in a strategy's profile (money line, drops, months, trade results, old against new prices, markets it suits,
+"getting worse" check), the Risk page and the meme coin survival rules. `quality.mjs` is the data check that runs with every build.
+`node memes.mjs alive` only checks which picked coins still trade.
+
 ## Pages
 
 Dashboard (#today), Discovery (#lab), 30-Day Race, Battles, Leaderboard (#strategies), Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100

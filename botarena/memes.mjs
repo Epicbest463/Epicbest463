@@ -66,6 +66,15 @@ async function safety(b) {
   }
   console.log("Safety facts:", b.coins.filter(c => c.safe).length, "of", b.coins.length, "coins");
 }
+// Is each picked coin still alive? Asked once a day for two weeks. DexScreener lists every market a coin still has.
+async function alive() {
+  const now = Date.now(), list = db.batches.filter(b => now - b.at > 6 * 36e5 && now - b.at < 15 * 864e5).flatMap(b => b.coins).filter(c => !c.life || now - c.life.at(-1)[0] > 18 * 36e5); let n = 0;
+  for (const g of chunk(list, 30)) {
+    const { stdout } = await run("curl", ["-sSf", "-m", "20", "--retry", "2", "https://api.dexscreener.com/tokens/v1/solana/" + g.map(c => c.token).join(",")], { maxBuffer: 1 << 26 }).catch(() => ({ stdout: "" })); let j; try { j = JSON.parse(stdout); } catch { continue; } if (!Array.isArray(j)) continue;
+    for (const c of g) { const p = j.filter(x => x.baseToken?.address === c.token), q = p.filter(x => x.liquidity), sum = f => p.reduce((s, x) => s + (f(x) || 0), 0); (c.life ||= []).push([now, !p.length ? -1 : q.length ? Math.round(Math.max(...q.map(x => x.liquidity.usd || 0))) : null, Math.round(sum(x => x.volume?.h24)), sum(x => (x.txns?.h24?.buys || 0) + (x.txns?.h24?.sells || 0))]); n++; } await wait(400);
+  }
+  save(); const s = e.survival(db.batches); console.log(`STILL ALIVE: checked ${n} now; ${s.checked - s.dead} of ${s.checked} picked coins are alive |`, s.types.filter(t => t.n).map(t => `${t.name} ${t.n - t.dead} of ${t.n}`).join(", "));
+}
 // Coins that graduated 13 to 60 hours ago, found on the launch site's own list, so dead ones are included.
 async function past() {
   const now = Date.now(), all = []; for (const s of ["h24_volume_usd_desc", "h24_tx_count_desc"]) all.push(...await pages("dexes/pump-fun/pools?sort=" + s, 10));
@@ -79,10 +88,11 @@ async function past() {
   }
 }
 if (process.argv[2] === "past") await past();
+else if (process.argv[2] === "alive") await alive();
 else {
   for (const b of db.batches) if (Date.now() > b.at + (e.MEME_HOURS + .2) * 3600e3) await finish(b);
   if (!db.batches.length || Date.now() - db.batches.at(-1).at > 6 * 3600e3) await pick();
-  await safety(db.batches.at(-1));
+  await safety(db.batches.at(-1)); await alive();
 }
 const say = (name, coins) => { for (const w of e.MEME_WAYS) { const s = e.memeStats(coins, w.id); if (s.n) console.log(`${name}, ${w.name}: ${s.avg.toFixed(2)} per $100, ${s.won}/${s.n} won, ${s.half} lost half or more, best ${s.best}, worst ${s.worst}`); } };
 if (db.past) say("Past graduates", db.past.coins);

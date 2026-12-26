@@ -32,7 +32,7 @@ function summarize(market, lab) {
   const pots = Object.fromEntries(gang.map(b => [b.id, R.past.map(x => onePot(market, gs, b, x))])), f = raceForm(R.past);
   const old = [...R.past].reverse().map(r => Object.fromEntries(r.rows.map(q => [q.b.id, q.net]))), walk = [1, 3, 6, 12].map(back => { const w = walkForward(old, back); return { back, n: w.length, was: meanOf(w.map(x => x.was)), got: meanOf(w.map(x => x.got)), all: meanOf(w.map(x => x.all)), up: w.filter(x => x.got > 100).length }; });
   return {
-    cards: reportCards(market, sig), walk,
+    cards: reportCards(market, sig), walk, big: cardsOn(market, sig, BIG3), tiny: cardsOn(market, sig, MEME5), hold: exposure(market, sig), fade: by(HUNDRED, id => profileOf(market, sig, id, mood).fade),
     n: market.BTC.n, live: R.live.length,
     res: by(BOTS, id => Object.fromEntries(["past", "recent", "live"].map(w => [w, poolOf(market, sig, W, id, w)]))),
     bar: { past: luck(market, W.past, "fomo", COINS), recent: luck(market, W.recent, "fomo", COINS) },
