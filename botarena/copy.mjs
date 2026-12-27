@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import e from "./engine.mjs";
+import { job } from "./job.mjs";
 const run = promisify(execFile), file = new URL("copy.json", import.meta.url), HOUR = 36e5, DAY = 864e5, wait = ms => new Promise(r => setTimeout(r, ms));
 let next = 0;
 // The free service allows 1,200 points a minute. Most questions cost 20, so they are spaced out.
@@ -13,7 +14,7 @@ async function ask(body, points = 20) {
     const { stdout } = await run("curl", ["-sS", "-m", "30", "-w", "\n%{http_code}", "-H", "content-type: application/json", "-d", JSON.stringify(body), "https://api.hyperliquid.xyz/info"], { maxBuffer: 1 << 27 }).catch(() => ({ stdout: "\n0" }));
     const k = stdout.lastIndexOf("\n"); if (stdout.slice(k + 1) === "200") return JSON.parse(stdout.slice(0, k)); next = Math.max(next, Date.now() + 8000);
   }
-  throw new Error("Hyperliquid did not answer: " + body.type);
+  throw Object.assign(new Error("Did not answer: " + body.type), { provider: "Hyperliquid" });
 }
 const many = async (list, f, n = 6) => { const out = [], q = list.map((x, i) => [x, i]); await Promise.all(Array.from({ length: n }, async () => { for (let z; z = q.shift();) out[z[1]] = await f(z[0]); })); return out; };
 const main = c => /^[A-Za-z0-9]+$/.test(c), after = f => { const p = +f.startPosition + (f.side === "B" ? 1 : -1) * f.sz; return Math.abs(p) < 1e-9 * Math.max(1, Math.abs(+f.startPosition)) ? 0 : p; };
@@ -44,9 +45,10 @@ if (process.argv[2] === "pick") {
   const who = await many([...top.map(x => ({ ...x, g: "top" })), ...any.map(x => ({ ...x, g: "any" }))], async w => { const s = await ask({ type: "clearinghouseState", user: w.a }, 2), av = last(worth(await ask({ type: "portfolio", user: w.a })), Date.now()), S = e.copyNew(); for (const { position: p } of s.assetPositions.sort((x, y) => y.position.positionValue - x.position.positionValue)) if (main(p.coin)) e.copyFill(S, { t: from, c: p.coin, px: +mids[p.coin], pre: 0, post: +p.szi, av }); return { ...w, seen: s.time, S }; });
   who.forEach((w, i) => { w.name = (w.g === "top" ? "Winner " : "Random ") + (i % e.COPY.n + 1); w.score = Math.round(w.score * 100) / 100; });
   writeFileSync(file, JSON.stringify({ from, at: from, btc: [+mids.BTC, +mids.BTC], who, hist: [] }));
-} else {
+} else await job("copy", { title: "Copy Test", chains: ["hyperliquid"], sources: ["Hyperliquid"], every: 24 }, async rec => {
   const D = JSON.parse(readFileSync(file, "utf8")), end = D.from + e.COPY.days * DAY, to = Math.min(end, Math.floor(Date.now() / HOUR) * HOUR);
-  if (to > D.at) {
+  if (to <= D.at) rec.skip = D.at >= end ? "The test is over" : "Already up to the last full hour";
+  else {
     // Every trade seen since the last run. A trade in the final 2 minutes waits for the next run, because its price isn't known yet.
     const F = await many(D.who, async w => (await fills(w.a, w.seen + 1, to - 12e4 - 1)).filter(f => main(f.coin))), W = await many(D.who, async (w) => worth(await ask({ type: "portfolio", user: w.a })));
     const need = {}; F.flat().forEach(f => { const n = need[f.coin] ||= [1 / 0, 0]; n[0] = Math.min(n[0], f.time); n[1] = Math.max(n[1], f.time); });
@@ -62,9 +64,9 @@ if (process.argv[2] === "pick") {
       for (const x of [...ev, ...hours].sort((p, q) => p.t - q.t || (p.hour || 0) - (q.hour || 0))) x.hour ? e.copyHour(w.S, x.t, Object.fromEntries(Object.keys(w.S.pos).map(c => [c, h[c].get(x.t)])), Object.fromEntries(Object.keys(w.S.pos).map(c => [c, r[c].get(x.t)]))) : e.copyFill(w.S, x);
       w.seen = to - 12e4 - 1;
     });
-    D.btc[1] = h.BTC.get(to) || D.btc[1]; D.at = to; const s = e.copyStats(D); D.hist.push([to, s.top.avg, s.any.avg, s.hold].map((x, i) => i ? Math.round(x * 100) / 100 : x)); if (lost) console.log(lost, "trades skipped: no price"); writeFileSync(file, JSON.stringify(D));
+    D.btc[1] = h.BTC.get(to) || D.btc[1]; D.at = to; const s = e.copyStats(D); D.hist.push([to, s.top.avg, s.any.avg, s.hold].map((x, i) => i ? Math.round(x * 100) / 100 : x)); if (lost) console.log(lost, "trades skipped: no price"); writeFileSync(file, JSON.stringify(D)); rec.processed = rec.saved = D.who.length; rec.missing = lost; if (lost) rec.fail("Hyperliquid", `No price for ${lost} trades, so they were left out`);
   }
-}
+});
 const D = JSON.parse(readFileSync(file, "utf8")), s = e.copyStats(D), u = x => "$" + x.toFixed(2);
 console.log(`COPY TEST day ${s.day} of ${e.COPY.days}: winners average ${u(s.top.avg)} (${s.top.up} of ${s.top.n} up, middle ${u(s.top.mid)}) | random traders ${u(s.any.avg)} (${s.any.up} of ${s.any.n} up) | holding Bitcoin ${u(s.hold)} | luck check ${(s.p * 100).toFixed(0)}% | ${s.verdict}`);
 console.log(D.who.map(w => `${w.name} ${u(e.copyNet(w.S))} ${w.S.n} orders`).join("; "));

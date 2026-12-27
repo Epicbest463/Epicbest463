@@ -7,12 +7,13 @@ import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import e from "./engine.mjs";
+import { job } from "./job.mjs";
 const run = promisify(execFile), file = new URL("memes.json", import.meta.url), wait = ms => new Promise(r => setTimeout(r, ms));
 // Only a missing file may start empty. A broken one stops here, so the history is never replaced by nothing.
 const db = (() => { let s; try { s = readFileSync(file, "utf8"); } catch (x) { if (x.code !== "ENOENT") throw x; return { batches: [], past: null }; } return JSON.parse(s); })();
 // Written beside the real file and then swapped in, so stopping halfway can't leave half a file.
 const half = new URL("memes.json.tmp", import.meta.url), save = () => { writeFileSync(half, JSON.stringify(db)); renameSync(half, file); };
-let next = 0;
+let next = 0, R = { processed: 0, saved: 0, missing: 0, fail() {} };   // R = the record of this job, see job.mjs
 async function get(path) {
   for (let i = 0; i < 6; i++) {
     await wait(Math.max(0, next - Date.now())); next = Date.now() + 2300;
@@ -22,7 +23,7 @@ async function get(path) {
     if (code === 404) return null;
     next = Date.now() + 13e3;
   }
-  throw new Error("The price service kept refusing: " + path);
+  throw Object.assign(new Error("Kept refusing: " + path.split("?")[0].replace(/multi\/.*/, "multi")), { provider: "GeckoTerminal" });
 }
 const chunk = (a, n) => a.length ? [a.slice(0, n), ...chunk(a.slice(n), n)] : [], id = (p, k) => p.relationships[k].data.id.replace(/^solana_/, "");
 const candles = async (pool, end, limit = 160) => ((await get(`pools/${pool}/ohlcv/minute?aggregate=5&before_timestamp=${Math.floor(end / 1000)}&limit=${limit}&currency=usd&token=base`))?.attributes.ohlcv_list || []).map(r => [r[0] * 1000, ...r.slice(1)]).reverse();
@@ -42,7 +43,7 @@ async function finish(b) {
     if (left) k = k.filter(x => x[0] < left).concat((await candles(l.migrated_destination_pool_address, end)).filter(x => x[0] >= left));
     // A launch-site coin can always be sold back to the site, so only normal pools can be emptied.
     const rugged = c.dex !== "pump-fun" && now[c.pair] !== undefined && now[c.pair] < 500;
-    c.res = Object.fromEntries(e.MEME_WAYS.map(w => [w.id, e.memeTrade(c, k, b.at, w, rugged)])); c.rug = rugged || undefined; c.left = !!left || undefined; c.top = +(Math.max(c.price, ...k.filter(x => x[0] >= b.at).map(x => x[2])) / c.price).toFixed(2);
+    c.res = Object.fromEntries(e.MEME_WAYS.map(w => [w.id, e.memeTrade(c, k, b.at, w, rugged)])); c.rug = rugged || undefined; c.left = !!left || undefined; R.processed++; R.saved++; if (!k.length) R.missing++; c.top = +(Math.max(c.price, ...k.filter(x => x[0] >= b.at).map(x => x[2])) / c.price).toFixed(2);
     save();
   }
 }
@@ -60,7 +61,7 @@ async function pick() {
   };
   for (const t of e.MEME_TYPES) { let n = 0; for (const p of rules[t.id].filter(live)) if (n < 8 && !seen.has(p.token)) { seen.add(p.token); n++; coins.push({ type: t.id, ...p }); } }
   const young = swap.filter(p => age(p) < D);
-  db.batches.push({ at, coins, empty: [young.filter(p => p.pool < 500).length, young.length] }); save();
+  db.batches.push({ at, coins, empty: [young.filter(p => p.pool < 500).length, young.length] }); save(); R.processed += coins.length; R.saved += coins.length;
 }
 // Safety facts from GoPlus, saved once, while the batch is under an hour old. Later would be hindsight, so then it stays empty.
 async function safety(b) {
@@ -69,22 +70,23 @@ async function safety(b) {
     const { stdout } = await run("curl", ["-sS", "-m", "15", "https://api.gopluslabs.io/api/v1/solana/token_security?contract_addresses=" + c.token]).catch(() => ({ stdout: "{}" })); let g; try { g = JSON.parse(stdout).result?.[c.token]; } catch {}
     if (g) { c.safe = e.memeSafe(g, [c.pair, ...(g.dex || []).map(d => d.id)], Date.now()); save(); } await wait(2100);
   }
+  if (Date.now() - b.at < 36e5) { const n = b.coins.filter(c => !c.safe).length; R.missing += n; if (n) R.fail("GoPlus", `No safety facts for ${n} coins`); }
   console.log("Safety facts:", b.coins.filter(c => c.safe).length, "of", b.coins.length, "coins");
 }
 // Is each picked coin still alive? Asked once a day for two weeks. DexScreener lists every market a coin still has.
 async function alive() {
   const now = Date.now(), list = db.batches.filter(b => now - b.at > 6 * 36e5 && now - b.at < 15 * 864e5).flatMap(b => b.coins).filter(c => !c.life || now - c.life.at(-1)[0] > 18 * 36e5); let n = 0;
   for (const g of chunk(list, 30)) {
-    const { stdout } = await run("curl", ["-sSf", "-m", "20", "--retry", "2", "https://api.dexscreener.com/tokens/v1/solana/" + g.map(c => c.token).join(",")], { maxBuffer: 1 << 26 }).catch(() => ({ stdout: "" })); let j; try { j = JSON.parse(stdout); } catch { continue; } if (!Array.isArray(j)) continue;
+    const { stdout } = await run("curl", ["-sSf", "-m", "20", "--retry", "2", "https://api.dexscreener.com/tokens/v1/solana/" + g.map(c => c.token).join(",")], { maxBuffer: 1 << 26 }).catch(() => ({ stdout: "" })); let j; try { j = JSON.parse(stdout); } catch { } if (!Array.isArray(j)) { R.fail("DexScreener", "No usable answer for a group of coins"); R.missing += g.length; continue; }
     for (const c of g) { const p = j.filter(x => x.baseToken?.address === c.token), q = p.filter(x => x.liquidity), sum = f => p.reduce((s, x) => s + (f(x) || 0), 0); (c.life ||= []).push([now, !p.length ? -1 : q.length ? Math.round(Math.max(...q.map(x => x.liquidity.usd || 0))) : null, Math.round(sum(x => x.volume?.h24)), sum(x => (x.txns?.h24?.buys || 0) + (x.txns?.h24?.sells || 0))]); n++; } await wait(400);
   }
-  save(); const s = e.survival(db.batches); console.log(`STILL ALIVE: checked ${n} now; ${s.checked - s.dead} of ${s.checked} picked coins are alive |`, s.types.filter(t => t.n).map(t => `${t.name} ${t.n - t.dead} of ${t.n}`).join(", "));
+  R.processed += list.length; R.saved += n; save(); const s = e.survival(db.batches); console.log(`STILL ALIVE: checked ${n} now; ${s.checked - s.dead} of ${s.checked} picked coins are alive |`, s.types.filter(t => t.n).map(t => `${t.name} ${t.n - t.dead} of ${t.n}`).join(", "));
 }
 // What each open $100 would be worth if it was sold right now. Uses the same selling math as the real result.
 async function watch() {
   const now = Date.now(); let n = 0; for (const b of db.batches.filter(b => now < b.at + e.MEME_HOURS * 36e5 && now > b.at && b.coins.some(c => !c.res))) {
     for (const g of chunk(b.coins, 30)) for (const p of await get(`pools/multi/${g.map(c => c.pair).join(",")}`) || []) { const c = b.coins.find(c => c.pair === p.attributes.address), price = +p.attributes.base_token_price_usd, pool = +p.attributes.reserve_in_usd || 0; if (!c || !(price > 0)) continue; c.now = [now, c.dex !== "pump-fun" && pool < 500 ? -e.MEME_STAKE : e.memeTrade(c, [[b.at, 0, 0, 0, price, 0]], b.at, { hours: e.MEME_HOURS }, false)]; n++; }
-    const have = b.coins.filter(c => c.now?.[0] === now); if (have.length) (b.line ||= []).push([now, Math.round(have.reduce((s, c) => s + c.now[1], 0) / have.length * 100) / 100, have.length]);
+    const have = b.coins.filter(c => c.now?.[0] === now); R.processed += b.coins.length; R.saved += have.length; R.missing += b.coins.length - have.length; if (have.length) (b.line ||= []).push([now, Math.round(have.reduce((s, c) => s + c.now[1], 0) / have.length * 100) / 100, have.length]);
   }
   save(); console.log("HOURLY: checked", n, "open coins");
 }
@@ -100,9 +102,11 @@ async function past() {
     const c = { n: names[token].n, token, price: k[0][1], pool: 10000, at }; c.res = Object.fromEntries(e.MEME_WAYS.map(w => [w.id, e.memeTrade(c, k, at, w, false)])); c.top = +(Math.max(...k.map(x => x[2])) / c.price).toFixed(2); db.past.coins.push(c); save();
   }
 }
-if (process.argv[2] === "past") await past();
-else if (process.argv[2] === "alive") await alive();
-else if (process.argv[2] === "hour") {
+const mode = process.argv[2];
+await job(mode === "past" ? "memes-past" : "memes", { title: "Meme coins", chains: ["solana"], sources: ["GeckoTerminal", "DexScreener", "GoPlus"], every: 1 }, async r => { R = r;
+if (mode === "past") await past();
+else if (mode === "alive") await alive();
+else if (mode === "hour") {
   await watch(); for (const b of db.batches) if (Date.now() > b.at + (e.MEME_HOURS + .2) * 36e5) { await finish(b); for (const c of b.coins) delete c.now; delete b.line; }
   if (Date.now() - db.batches.at(-1).at > (e.MEME_HOURS - .5) * 36e5) await pick();
   await safety(db.batches.at(-1)); await alive();
@@ -112,6 +116,8 @@ else {
   if (!db.batches.length || Date.now() - db.batches.at(-1).at > 6 * 3600e3) await pick();
   await safety(db.batches.at(-1)); await alive();
 }
+if (!r.processed && !r.errors.length) r.skip = "Nothing was due";
+});
 const say = (name, coins) => { for (const w of e.MEME_WAYS) { const s = e.memeStats(coins, w.id); if (s.n) console.log(`${name}, ${w.name}: ${s.avg.toFixed(2)} per $100, ${s.won}/${s.n} won, ${s.half} lost half or more, best ${s.best}, worst ${s.worst}`); } };
 if (db.past) say("Past graduates", db.past.coins);
 const all = db.batches.flatMap(b => b.coins); for (const t of e.MEME_TYPES) say(t.name, all.filter(c => c.type === t.id)); say("All meme coins", all);

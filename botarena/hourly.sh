@@ -7,8 +7,8 @@ git checkout -q -- index.html
 git fetch -q origin $B && git checkout -q $B && git merge -q --ff-only origin/$B
 # A failure must look like one: save what was finished before it, then stop with an error.
 OUT=$(node memes.mjs hour 2>&1) && OK=1 || OK=0
-echo "$OUT" | grep -E "HOURLY|STILL ALIVE|All meme coins, Sell after 12|Newest batch" || true
-git add memes.json
+echo "$OUT" | grep -E "^JOB |HOURLY|STILL ALIVE|All meme coins, Sell after 12|Newest batch" || true
+git add memes.json jobs/memes.json
 if ! git diff --cached --quiet; then
   git commit -q -m "Bot arena: hourly meme coin update"
   git push -q origin $B || { git fetch -q origin $B && git merge -q --no-edit FETCH_HEAD && git push -q origin $B; }
