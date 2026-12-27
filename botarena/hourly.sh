@@ -5,11 +5,15 @@ cd "$(dirname "$0")"
 B=claude/zealous-planck-lq4e92
 git checkout -q -- index.html
 git fetch -q origin $B && git checkout -q $B && git merge -q --ff-only origin/$B
-node memes.mjs hour | grep -E "HOURLY|STILL ALIVE|All meme coins, Sell after 12|Newest batch" || echo "MEME UPDATE FAILED, the old results stay"
+# A failure must look like one: save what was finished before it, then stop with an error.
+OUT=$(node memes.mjs hour 2>&1) && OK=1 || OK=0
+echo "$OUT" | grep -E "HOURLY|STILL ALIVE|All meme coins, Sell after 12|Newest batch" || true
 git add memes.json
 if ! git diff --cached --quiet; then
   git commit -q -m "Bot arena: hourly meme coin update"
   git push -q origin $B || { git fetch -q origin $B && git merge -q --no-edit FETCH_HEAD && git push -q origin $B; }
 fi
-node build.mjs | tail -1
+if [ $OK = 0 ]; then echo "$OUT" | tail -5; echo "MEME UPDATE FAILED"; exit 1; fi
+OUT=$(node build.mjs 2>&1) || { echo "$OUT" | tail -5; echo "BUILD FAILED"; exit 1; }
+echo "$OUT" | tail -1
 echo "READY: publish $(pwd)/index.html"

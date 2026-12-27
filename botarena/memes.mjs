@@ -3,12 +3,15 @@
 // a new batch once the last one is 12 hours old, so there is always one open (same picking rules).
 // node memes.mjs past = test every graduated coin it can find from 13 to 60 hours ago. Results are kept in memes.json.
 // The free price service allows about 30 requests a minute, so this waits between requests.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import e from "./engine.mjs";
 const run = promisify(execFile), file = new URL("memes.json", import.meta.url), wait = ms => new Promise(r => setTimeout(r, ms));
-const db = (() => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return { batches: [], past: null }; } })(), save = () => writeFileSync(file, JSON.stringify(db));
+// Only a missing file may start empty. A broken one stops here, so the history is never replaced by nothing.
+const db = (() => { let s; try { s = readFileSync(file, "utf8"); } catch (x) { if (x.code !== "ENOENT") throw x; return { batches: [], past: null }; } return JSON.parse(s); })();
+// Written beside the real file and then swapped in, so stopping halfway can't leave half a file.
+const half = new URL("memes.json.tmp", import.meta.url), save = () => { writeFileSync(half, JSON.stringify(db)); renameSync(half, file); };
 let next = 0;
 async function get(path) {
   for (let i = 0; i < 6; i++) {
