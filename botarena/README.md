@@ -104,6 +104,8 @@ do this on every visit: about 9 seconds on a slow phone, now about 1. A test che
 `practice.js` turns a list of saved orders into a balance. An order fills at the first price of the next 4-hour candle, like a
 bot's. The claude.ai page can't fetch prices, so orders fill there after the next price update. Orders are stored in the page's
 database under `data/users/<viewer id>`, private to each viewer, and in the browser first in case the database is unreachable.
+An order stays on the device (`botarenaOrders`, marked `sent`) until a fresh database answer has it, at least 2 minutes. Cancelled ids are
+kept for 30 days (`botarenaGone`), so an old answer or another tab can't bring them back. Orders are joined by id, so none counts twice.
 The artifact must keep declaring the `db` and `user` capabilities. The downloaded file has no database and saves in the browser.
 
 ## Research tools (for every new test)
@@ -131,12 +133,12 @@ holding time passed, and none of the 50 that hold 12 hours or less. The rules we
 the same signals moved to 300 or more other moments. The bar rises with every different idea tested (5% divided by the number of ideas),
 and ideas that passed are judged again after each new one. Ideas and their new trades are kept on the device.
 
-`ask.js` holds the rules and the number check for "Ask Claude" (Discovery). The page sends the saved results with each question through
+`ask.js` holds the rules and the number check for "Ask Claude" (Tests). The page sends the saved results with each question through
 the artifact's `sample` capability, and flags any number in the answer that isn't in them. Claude may run up to 3 real idea tests per
 question. The artifact must declare `db`, `user` and `sample`.
 
 `coins.js` works out the coin map: price changes and how alike the 8 coins move over 90 days. "Since your last visit" on the
-Dashboard compares with what this device saw last time. Tested ideas sync through `data/users/<viewer id>/lists/ideas`.
+Home page compares with what this device saw last time. Tested ideas sync through `data/users/<viewer id>/lists/ideas`.
 
 `copy.js` holds the Copy Test's rules, fixed on December 26 2026: 20 past winners and 20 random public Hyperliquid traders, a fake $100
 copying each one for 56 days. `node copy.mjs` brings it up to date from public data (no account, no keys, no orders). Commit `copy.json`,
@@ -156,7 +158,20 @@ failures too. The rules for a spark are in `factory-core.mjs` and never change t
 
 ## Pages
 
-Dashboard (#today), Discovery (#lab), 30-Day Race, Battles, Leaderboard (#strategies), Meme coins, Learn, Practice (the only page where a person trades), and How it works (footer link). On 2026-12-24 the Arena, 100
+The menu has five pages: Home (#today), Strategies, Tests, Meme coins and Practice (the only page where a person trades). How it works is
+the footer link. The rest sits under one of them, and every old link still works:
+
+| Menu | Also holds |
+|---|---|
+| Strategies (#strategies) | 30-Day Race (#month), Battles (#battles), Risk (#risk) with Coin map (#risk/coins) and Data check (#risk/data) |
+| Tests (#tests, a list with a one-line answer each) | #tests/copy, crash, hours, knock, other and #lab/fact, idea, ask, log |
+| Practice (#practice) | Lessons (#learn) |
+
+Layout rules since 2026-12-27: each page answers one question at the top, shows one main thing, and puts the rest in closed parts
+(`details.sec`) whose title carries the short answer, bad results included (`tell` in `page.html`). The line under the header (`#honest`)
+always says the money is fake. A chart in a closed part is drawn when it opens (`wait`, `drawLate`).
+
+On 2026-12-24 the Arena, 100
 Test and 1,000 Test pages became one Strategies page, and the daily 100, weekly five, Grand Strategy, 1st places, profit
 calendar, chart reader, fee calculator and list of new coins were removed. The 100 past tests are no longer shown.
 Losing strategies stay on the site: hiding them would make the winners look better than they are.

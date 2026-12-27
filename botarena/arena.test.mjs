@@ -166,6 +166,7 @@ test("luck checks: the normal curve, the lucky bar and the labels", () => {
 });
 test("walk-forward only ever uses the rounds before", () => {
   const w = e.walkForward([{ a: 110, b: 90 }, { a: 90, b: 120 }, { a: 100, b: 80 }], 1); assert.deepEqual(w.map(x => [x.pick, x.was, x.got, x.all]), [["a", 110, 90, 105], ["b", 120, 80, 90]]);
+  assert.equal(e.walkForward([{ a: 100, b: 100, c: 90 }, { a: 120, b: 80, c: 70 }], 1)[0].got, 100); assert.equal(e.walkForward([{ b: 100, a: 100, c: 90 }, { b: 80, a: 120, c: 70 }], 1)[0].got, 100);
 });
 // ---------- data, costs, journal ----------
 test("data checks: holes, bad candles and impossible jumps are found, and nothing trades across a big hole", async () => {

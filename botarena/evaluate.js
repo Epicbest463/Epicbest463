@@ -31,7 +31,8 @@ function verdict(q, chance, livePassed) {
 }
 // Walk-forward: at the start of each round, take the strategy that did best over the `back` rounds before it, and trade only the new round.
 // rounds: oldest first, each { id: money at the end of a $100 round }.
+// When several are tied for best, we follow all of them and take the average. Taking one would need a rule that could peek.
 function walkForward(rounds, back) {
-  const out = []; for (let i = back; i < rounds.length; i++) { const seen = rounds.slice(i - back, i), ids = Object.keys(rounds[i]), score = id => seen.reduce((s, r) => s + r[id], 0), pick = ids.reduce((a, b) => score(b) > score(a) ? b : a); out.push({ pick, was: score(pick) / back, got: rounds[i][pick], all: meanOf(ids.map(id => rounds[i][id])) }); }
+  const out = []; for (let i = back; i < rounds.length; i++) { const seen = rounds.slice(i - back, i), ids = Object.keys(rounds[i]), score = id => seen.reduce((s, r) => s + r[id], 0), top = Math.max(...ids.map(score)), tied = ids.filter(id => score(id) > top - 1e-9), pick = tied[0]; out.push({ pick, was: top / back, got: meanOf(tied.map(id => rounds[i][id])), all: meanOf(ids.map(id => rounds[i][id])) }); }
   return out;
 }
