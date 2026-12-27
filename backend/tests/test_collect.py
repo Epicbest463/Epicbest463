@@ -237,7 +237,7 @@ def test_api_status(api, session):
 
 def test_api_health_and_chains(api):
     assert api.get("/api/v1/health").json() == {"status": "ok", "database": "ok"}
-    assert [c["slug"] for c in api.get("/api/v1/chains").json()["data"] if c["enabled"]] == ["bnb", "base", "ethereum", "solana"]
+    assert [c["slug"] for c in api.get("/api/v1/chains").json()["data"] if c["enabled"]] == ["base", "bnb", "ethereum", "solana"]
 
 
 def test_api_says_when_the_database_is_down():

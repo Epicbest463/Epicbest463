@@ -47,7 +47,7 @@ def health(session: DB, response: Response) -> Health:
 
 @app.get("/api/v1/chains")
 def chains(session: DB) -> ChainList:
-    return ChainList(data=[ChainOut.model_validate(c) for c in session.scalars(select(Chain).order_by(Chain.enabled.desc(), Chain.name))])
+    return ChainList(data=[ChainOut.model_validate(c) for c in session.scalars(select(Chain).order_by(Chain.enabled.desc(), Chain.slug))])
 
 
 class JobStatus(BaseModel):
