@@ -864,7 +864,7 @@ function openMemes() {
 }
 // What the last update of a job really did, in plain words. An update that is too old also gets a warning.
 const JOBWORD = { SUCCESS: ["good", "Worked"], PARTIAL_SUCCESS: ["", "Partly worked"], FAILED: ["bad", "Failed"], SKIPPED: ["", "Nothing to do"], RUNNING: ["bad", "Stopped halfway"] };
-const jobLate = j => Date.now() - (j.lastData || 0) > (j.every * 2 + 1) * 36e5;
+const jobLate = j => !(j.status === "SKIPPED" && !j.lastData) && Date.now() - (j.lastData || 0) > (j.every * 2 + 1) * 36e5;
 function jobLine(k) { const j = JOBS[k]; if (!j) return "No update has been recorded yet."; const [t, w] = JOBWORD[j.status]; return `Last update ${stamp(j.lastTry)}: <b class="${t}">${w}</b>${j.saved ? `, ${j.saved} records saved` : ""}${j.missing ? `, ${j.missing} missing` : ""}.${j.status !== "SUCCESS" && j.lastOk ? ` Last one without problems: ${stamp(j.lastOk)}.` : ""}${jobLate(j) ? ` <b class="bad">These numbers are old.</b>` : ""} <a href="#risk/data">All updates</a>`; }
 function memes() {
   const all = MEMES.batches.flatMap(b => b.coins), done = MEMES.batches.filter(b => b.coins.some(c => c.res)), M = memeStats(all, "h12"), P = MEMES.past?.coins || [], S = Object.fromEntries(MEME_WAYS.map(w => [w.id, memeStats(P, w.id)])), { normal, meme, days } = memeRace(), from = M.n ? `${M.n} coins, ${done.length} ${done.length === 1 ? "batch" : "batches"}` : `${S.h12.n} coins that already graduated`, b = MEMES.batches.at(-1), mdays = memeDays(MEMES.batches), enough = mdays >= 14 && days >= 14;

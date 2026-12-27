@@ -154,7 +154,7 @@ because old one-minute prices disappear after about 3 days. `node copy.mjs pick`
 coin since 2019, delisted ones included (`node history.mjs <folder>` downloads them, about 6 minutes). All results stay in `factory.json`,
 failures too. The rules for a spark are in `factory-core.mjs` and never change to let an idea pass. `build.mjs` works out each spark's live trades.
 
-`hourly.sh` updates the meme coins (`node memes.mjs hour`), saves `memes.json` and rebuilds the page.
+`hourly.sh` updates the meme coins (`node memes.mjs hour`), saves `memes.json` and rebuilds the page. It also collects the market history of four chains (see `../backend/README.md`). Every job writes what really happened to `jobs/<name>.json` (`job.mjs`): `SUCCESS`, `PARTIAL_SUCCESS`, `FAILED` or `SKIPPED`.
 
 ## Pages
 

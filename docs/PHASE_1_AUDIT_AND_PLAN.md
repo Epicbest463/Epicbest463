@@ -3,6 +3,16 @@
 Audited December 27, 2026, on branch `claude/zealous-planck-lq4e92`. No code was changed for this audit.
 "Measured" means it was run or requested during the audit. "Read" means it was seen in the code. "Estimate" is marked as such.
 
+## Decisions since the audit
+
+- December 27, 2026: the smaller version was approved, with option A (section 5). Order: honest job results, then collecting history, then the API and the site.
+- Every job reports `SUCCESS`, `PARTIAL_SUCCESS`, `FAILED` or `SKIPPED`. This replaces the names in section 6.
+- **Where the page runs (checked again):** only on claude.ai, which blocks requests to other servers. That is a limit of claude.ai, not of the page.
+  The same page hosted elsewhere, such as on GitHub Pages, can call an API that allows it, and can read `data/` straight from this public repository
+  (GitHub answers with `access-control-allow-origin: *`, measured). GitHub Pages is switched on for this repository, but Bot arena isn't there.
+  A hosted copy would lose claude.ai's saved practice orders, sign-in and Ask Claude, and anyone could open it.
+- Problems 1, 2 (for the new collector) and 3 in section 3 are solved. Problem 6 has a workflow in `.github/workflows/tests.yml`.
+
 ## Summary
 
 - The project has **no backend, no server database and no API**. It is one HTML file built by Node scripts, plus JSON files in git.
