@@ -87,9 +87,9 @@ network settings and were not tested.
 
 Measured on the largest pool of the first page, on each of the four chains:
 
-- The two services agreed on price within about 0.7%, and on pool money within about 1.5%. A cross-check is realistic.
+- The two services agreed on price within about 0.8%, and on pool money within about 1.5%. A cross-check is realistic.
 - They name chains differently (`eth` and `ethereum`), which is why the chain registry is needed.
-- One price came with 64 decimals, so the database needs `NUMERIC` without a fixed size.
+- One price came with 62 decimals, so the database needs `NUMERIC` without a fixed size.
 - Asking for candles older than 180 days gives error 401 with a message about paid plans.
 
 What this means:
@@ -121,7 +121,7 @@ The same code serves all three. In option A the database has to survive between 
 | Celery and Redis | **Not now.** A job table in PostgreSQL and one worker | The slow part is a provider limit of about 30 requests a minute. More workers can't speed that up |
 | TimescaleDB | **Not now.** Plain tables, with candles split by month | Estimate: 1,000 pools of hourly candles are about 9 million rows a year, which PostgreSQL handles |
 | Pandas, NumPy, Polars | NumPy and Pandas only where used | Three tools for one job is an unneeded dependency |
-| 12 tables, 21 endpoints | **Yes**, in stages | |
+| 12 tables, 22 endpoints | **Yes**, in stages | |
 | 4 chains, 4 more later | **Yes.** All 8 in the registry, 4 switched on | |
 | Accounts and sign-in | None. The API only listens on the same computer | Nothing in Phase 1 is meant for the public |
 
@@ -152,7 +152,7 @@ The same code serves all three. In option A the database has to survive between 
 | 2 | GeckoTerminal and DexScreener adapters | Recorded answers, timeouts, 429s and broken answers are all tested without the internet |
 | 3 | Past candles: jobs, paging, checks, no duplicates | The same job run twice adds no rows. A crash halfway can continue |
 | 4 | Current snapshots, provider health, stale data | An old price is never shown as live |
-| 5 | API and versioned datasets | All 21 endpoints tested. A dataset version never changes |
+| 5 | API and versioned datasets | All 22 endpoints tested. A dataset version never changes |
 | 6 | Connection to the site | One new "Market data" part with loading, error, empty and old-data states |
 | 7 | Remaining documents and the completion report | Each acceptance point has evidence or is marked not met |
 
