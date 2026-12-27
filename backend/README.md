@@ -18,7 +18,11 @@ Collects market data for the Bot arena every hour, checks it, and keeps it. Rese
 | `app/providers` | One file per provider, turning its answer into our own form. Pauses, timeouts and retries are in `base.py` |
 | `app/ingestion` | The round itself, saving, the archive files and the report |
 | `app/assets` | Coins and the history of their names |
-| `app/api` | FastAPI: `/api/v1/health`, `/api/v1/chains`, `/api/v1/system/status` |
+| `app/history`, `app/validate` | Past candles and their checks |
+| `app/datasets` | Fixed, versioned selections of the data |
+| `app/bots` | The market bots: frozen rules, replayed from the files |
+| `app/api` | FastAPI, see `docs/API_DOCUMENTATION.md` |
+| `app/export.py` | Saves the API's answers for the website |
 | `migrations` | The database tables |
 
 ## Results of a job
@@ -54,7 +58,7 @@ A pool that a provider leaves out of a good answer is counted as `missing` and n
 - The schedule can miss an hour. A gap stays a gap.
 - When a pool trends, its price often already went up. A test must start from `first_seen_at`, never earlier.
 - DexScreener's market cap is often the same as its fully diluted value. GeckoTerminal sometimes says zero for a coin that has a price; that is kept and noted.
-- The files will take roughly 200 to 300 MB a year (estimate). They will need a better place than git before that.
+- The files will take roughly 300 MB a year (estimate). They will need a better place than git before that.
 
 ## Commands
 
