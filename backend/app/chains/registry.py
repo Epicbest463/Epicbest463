@@ -23,18 +23,19 @@ class ChainSpec:
     native_symbol: str
     native_decimals: int
     enabled: bool
+    wrapped: str       # the native coin as a token. It always trades, so it shows whether a provider has the chain
     networks: dict[str, str] = field(default_factory=dict)
 
 
 CHAINS = {c.slug: c for c in [
-    ChainSpec("solana", "Solana", "solana", None, "SOL", 9, True, {"geckoterminal": "solana", "dexscreener": "solana"}),
-    ChainSpec("ethereum", "Ethereum", "evm", 1, "ETH", 18, True, {"geckoterminal": "eth", "dexscreener": "ethereum"}),
-    ChainSpec("bnb", "BNB Chain", "evm", 56, "BNB", 18, True, {"geckoterminal": "bsc", "dexscreener": "bsc"}),
-    ChainSpec("base", "Base", "evm", 8453, "ETH", 18, True, {"geckoterminal": "base", "dexscreener": "base"}),
-    ChainSpec("arbitrum", "Arbitrum", "evm", 42161, "ETH", 18, False, {"geckoterminal": "arbitrum", "dexscreener": "arbitrum"}),
-    ChainSpec("polygon", "Polygon", "evm", 137, "POL", 18, False, {"geckoterminal": "polygon_pos", "dexscreener": "polygon"}),
-    ChainSpec("avalanche", "Avalanche", "evm", 43114, "AVAX", 18, False, {"geckoterminal": "avax", "dexscreener": "avalanche"}),
-    ChainSpec("optimism", "Optimism", "evm", 10, "ETH", 18, False, {"geckoterminal": "optimism", "dexscreener": "optimism"}),
+    ChainSpec("solana", "Solana", "solana", None, "SOL", 9, True, "So11111111111111111111111111111111111111112", {"geckoterminal": "solana", "dexscreener": "solana"}),
+    ChainSpec("ethereum", "Ethereum", "evm", 1, "ETH", 18, True, "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", {"geckoterminal": "eth", "dexscreener": "ethereum"}),
+    ChainSpec("bnb", "BNB Chain", "evm", 56, "BNB", 18, True, "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", {"geckoterminal": "bsc", "dexscreener": "bsc"}),
+    ChainSpec("base", "Base", "evm", 8453, "ETH", 18, True, "0x4200000000000000000000000000000000000006", {"geckoterminal": "base", "dexscreener": "base"}),
+    ChainSpec("arbitrum", "Arbitrum", "evm", 42161, "ETH", 18, False, "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1", {"geckoterminal": "arbitrum", "dexscreener": "arbitrum"}),
+    ChainSpec("polygon", "Polygon", "evm", 137, "POL", 18, False, "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", {"geckoterminal": "polygon_pos", "dexscreener": "polygon"}),
+    ChainSpec("avalanche", "Avalanche", "evm", 43114, "AVAX", 18, False, "0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7", {"geckoterminal": "avax", "dexscreener": "avalanche"}),
+    ChainSpec("optimism", "Optimism", "evm", 10, "ETH", 18, False, "0x4200000000000000000000000000000000000006", {"geckoterminal": "optimism", "dexscreener": "optimism"}),
 ]}
 
 

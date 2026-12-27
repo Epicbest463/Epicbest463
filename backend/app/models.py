@@ -59,6 +59,9 @@ class Provider(Base):
     slug: Mapped[str] = mapped_column(String(32), unique=True)
     name: Mapped[str]
     created_at: Mapped[datetime] = created()
+    chains: Mapped[dict[str, Any] | None]          # its own names of the chains it has, as it said itself. NULL = never asked
+    chains_whole: Mapped[bool | None]              # false = it has no list, so we only know about the chains we asked for
+    chains_checked_at: Mapped[datetime | None]
 
 
 class ProviderNetwork(Base):

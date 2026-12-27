@@ -3,8 +3,10 @@ from decimal import Decimal
 from typing import Any
 
 from app.chains.addresses import asset_address, pool_address
-from app.chains.registry import chain
-from app.providers.base import Answer, BadRecord, Coin, Http, Observation, ProviderError, collect, from_ms, number, price
+from app.chains.registry import CHAINS, chain
+from app.providers.base import Answer, BadRecord, Coin, Http, Networks, Observation, collect, from_ms, number, price, read
+from app.providers.raw.common import Change, Trades
+from app.providers.raw.dexscreener import RawCoin, RawPair, RawPairs, RawTokenPairs
 
 SLUG = "dexscreener"
 
@@ -15,27 +17,34 @@ class DexScreener:
     def __init__(self, http: Http | None = None):
         self.http = http or Http(SLUG, "https://api.dexscreener.com", per_minute=120)
 
+    def networks(self) -> Networks:
+        """It has no list of chains. So we ask each chain we know for a coin that surely trades there: no answer means it doesn't have the chain."""
+        names = {}
+        for c in CHAINS.values():
+            if (own := c.networks.get(SLUG)) and any(p.chainId == own for p in read(SLUG, RawTokenPairs, self.http.get(f"/tokens/v1/{own}/{c.wrapped}"), "list of pools").root):
+                names[own] = c.name
+        return Networks(names, whole=False)
+
     def pools(self, chain_slug: str, addresses: list[str]) -> Answer:
         body = self.http.get(f"/latest/dex/pairs/{chain(chain_slug).networks[SLUG]}/{','.join(addresses)}")
-        if not isinstance(body, dict) or "pairs" not in body or not isinstance(body["pairs"] or [], list):
-            raise ProviderError(SLUG, "the answer has no list of pools")
-        return collect(chain_slug, body["pairs"] or [], convert)
+        answer = read(SLUG, RawPairs, body, "list of pools")
+        return collect(chain_slug, answer.pairs or [], convert)
 
 
 def convert(chain_slug: str, raw: dict[str, Any]) -> Observation:
-    if raw.get("chainId") != chain(chain_slug).networks[SLUG]:
-        raise BadRecord(f"it is on another chain: {raw.get('chainId')!r}")
+    p = RawPair.model_validate(raw)
+    if p.chainId != chain(chain_slug).networks[SLUG]:
+        raise BadRecord(f"it is on another chain: {p.chainId!r}")
 
-    def coin(side: str) -> Coin:
-        t = raw[side]
-        return Coin(asset_address(chain_slug, t["address"]), t.get("symbol"), t.get("name"))
+    def coin(t: RawCoin) -> Coin:
+        return Coin(asset_address(chain_slug, t.address), t.symbol, t.name)
 
-    day, change = (raw.get("txns") or {}).get("h24") or {}, raw.get("priceChange") or {}
+    day, change = (p.txns.h24 if p.txns else None) or Trades(), p.priceChange or Change()
     return Observation(
-        chain=chain_slug, pool=pool_address(chain_slug, raw["pairAddress"]), venue=raw.get("dexId"), base=coin("baseToken"), quote=coin("quoteToken"),
-        price_usd=price(raw.get("priceUsd")), liquidity_usd=number((raw.get("liquidity") or {}).get("usd"), "liquidity"),
-        volume_24h_usd=number((raw.get("volume") or {}).get("h24"), "volume"), fdv_usd=number(raw.get("fdv"), "fdv"),
-        market_cap_usd=number(raw.get("marketCap"), "market cap"),
-        trades_24h=int(day["buys"]) + int(day["sells"]) if day.get("buys") is not None and day.get("sells") is not None else None,
-        change_1h_pct=number(change.get("h1"), "1h change", low=Decimal(-100)), change_24h_pct=number(change.get("h24"), "24h change", low=Decimal(-100)),
-        pool_created_at=from_ms(raw.get("pairCreatedAt")))
+        chain=chain_slug, pool=pool_address(chain_slug, p.pairAddress), venue=p.dexId, base=coin(p.baseToken), quote=coin(p.quoteToken),
+        price_usd=price(p.priceUsd), liquidity_usd=number(p.liquidity.usd if p.liquidity else None, "liquidity"),
+        volume_24h_usd=number(p.volume.h24 if p.volume else None, "volume"), fdv_usd=number(p.fdv, "fdv"),
+        market_cap_usd=number(p.marketCap, "market cap"),
+        trades_24h=day.buys + day.sells if day.buys is not None and day.sells is not None else None,
+        change_1h_pct=number(change.h1, "1h change", low=Decimal(-100)), change_24h_pct=number(change.h24, "24h change", low=Decimal(-100)),
+        pool_created_at=from_ms(p.pairCreatedAt))

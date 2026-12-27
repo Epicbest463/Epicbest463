@@ -42,10 +42,20 @@ class SystemStatus(BaseModel):
     jobs: list[JobStatus]
 
 
+class ProviderChain(BaseModel):
+    chain: str
+    provider_name: str
+    supported: bool | None  # null = never asked
+
+
 class ProviderOut(BaseModel):
+    """other_chains = chains the provider has and we don't know. null = it has no full list, or was never asked."""
     slug: str
     name: str
     networks: dict[str, str]
+    chains: list[ProviderChain]
+    chains_checked_at: datetime | None
+    other_chains: int | None
     status: str
     last_attempt: datetime | None
     last_success: datetime | None
@@ -95,8 +105,11 @@ def providers(session: DB) -> Many[ProviderOut]:
         n, bad = session.execute(select(func.count(), func.count().filter(IngestionRun.status == "FAILED")).where(
             IngestionRun.provider_id == p.id, IngestionRun.kind == "snapshots", IngestionRun.started_at > day)).one()
         states = {j.status for j in mine}
+        ours = dict(session.execute(select(Chain.slug, ProviderNetwork.network).join(Chain).filter(ProviderNetwork.provider_id == p.id).order_by(Chain.slug)).all())
         out.append(ProviderOut(
-            slug=p.slug, name=p.name, networks=dict(session.execute(select(Chain.slug, ProviderNetwork.network).join(Chain).filter(ProviderNetwork.provider_id == p.id)).all()),
+            slug=p.slug, name=p.name, networks=ours, chains_checked_at=p.chains_checked_at,
+            chains=[ProviderChain(chain=c, provider_name=n, supported=None if p.chains is None else n in p.chains) for c, n in ours.items()],
+            other_chains=len(p.chains.keys() - set(ours.values())) if p.chains is not None and p.chains_whole else None,
             status="no data" if not mine else "down" if states == {"FAILED"} else "stale" if all(j.stale for j in mine) else "trouble" if states & {"FAILED", "PARTIAL_SUCCESS"} else "ok",
             last_attempt=max((j.last_attempt for j in mine), default=None), last_success=max((j.last_success for j in mine if j.last_success), default=None), rounds_24h=n, failed_24h=bad))
     return Many(data=out, page=Page(limit=len(out), offset=0, total=len(out)))

@@ -120,3 +120,37 @@ def test_candles_ask_for_older_ones_and_refuse_another_coin():
     assert asked[0]["path"].endswith(f"/networks/base/pools/{pool}/ohlcv/hour") and asked[0]["aggregate"] == "4" and asked[0]["before_timestamp"] == "7199" and asked[0]["currency"] == "usd"
     with pytest.raises(ProviderError, match="another coin"):
         g.candles("base", pool, "0x" + "b" * 40, "1h", datetime.fromtimestamp(7200, UTC))
+
+
+def names(n, first=0):
+    return {"data": [{"id": f"n{i}", "type": "network", "attributes": {"name": f"N{i}"}} for i in range(first, first + n)]}
+
+
+def test_geckoterminal_gives_its_full_list_of_chains():
+    h, state = http("geckoterminal", names(100), names(100, 100), names(7, 200))
+    found = GeckoTerminal(h).networks()
+    assert len(found.names) == 207 and found.whole and found.names["n206"] == "N206" and [u.split("page=")[1] for u in state["urls"]] == ["1", "2", "3"]
+    with pytest.raises(ProviderError, match="list of chains"):
+        GeckoTerminal(http("geckoterminal", {"data": [{"id": "x"}]})[0]).networks()
+    with pytest.raises(ProviderError, match="no end"):
+        GeckoTerminal(http("geckoterminal", names(100))[0]).networks()
+
+
+def test_dexscreener_is_asked_chain_by_chain():
+    def answer(request):
+        own = request.url.path.split("/")[3]
+        return httpx.Response(200, json=[] if own == "optimism" else [{"chainId": own}])
+    found = DexScreener(Http("dexscreener", "https://x.test", 6000, client=httpx.Client(transport=httpx.MockTransport(answer)))).networks()
+    assert not found.whole and len(found.names) == 7 and "optimism" not in found.names and found.names["bsc"] == "BNB Chain"
+
+
+@pytest.mark.parametrize(("bad", "word"), [({"volume": {"h24": True}}, "volume.h24"), ({"priceUsd": {"a": 1}}, "priceUsd"), ({"pairAddress": None}, "pairAddress"), ({"txns": {"h24": {"buys": "many"}}}, "txns.h24.buys")])
+def test_a_field_of_another_type_is_refused_by_name(bad, word):
+    a = DexScreener(http("dexscreener", {"pairs": [dex_pool(**bad), dex_pool()]})[0]).pools("ethereum", [P])
+    assert len(a.good) == 1 and word in a.bad[0][0] and a.bad[0][1]["priceUsd"] is not None
+
+
+def test_only_the_provider_files_know_the_raw_forms():
+    from pathlib import Path
+    app = Path(__file__).parent.parent / "app"
+    assert not [f for f in app.rglob("*.py") if "providers" not in f.parts and "providers.raw" in f.read_text()]

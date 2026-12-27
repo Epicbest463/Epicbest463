@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Protocol
 
 import httpx
+from pydantic import BaseModel, ValidationError
 
 
 class ProviderError(Exception):
@@ -57,11 +58,34 @@ class Answer:
     bad: list[tuple[str, dict[str, Any]]]
 
 
+@dataclass(frozen=True)
+class Networks:
+    """Which chains a provider has, in its own names. whole = this is its full list, not only the ones we asked about."""
+    names: dict[str, str]
+    whole: bool
+
+
 class Provider(Protocol):
     slug: str
     batch: int
 
+    def networks(self) -> Networks: ...
+
     def pools(self, chain: str, addresses: list[str]) -> Answer: ...
+
+
+def why(problem: Exception) -> str:
+    if isinstance(problem, ValidationError):
+        return "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in problem.errors(include_url=False, include_input=False))
+    return str(problem)
+
+
+def read[M: BaseModel](provider: str, form: type[M], body: Any, what: str) -> M:
+    """The answer in the provider's own form, or an error when it has another form than we know."""
+    try:
+        return form.model_validate(body)
+    except ValidationError as problem:
+        raise ProviderError(provider, f"the answer has no {what} ({why(problem)})"[:300]) from None
 
 
 def collect(chain: str, records: Iterable[dict[str, Any]], convert: Callable[[str, dict[str, Any]], Observation]) -> Answer:
@@ -70,7 +94,7 @@ def collect(chain: str, records: Iterable[dict[str, Any]], convert: Callable[[st
         try:
             answer.good.append(convert(chain, raw))
         except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError) as problem:
-            answer.bad.append((f"{type(problem).__name__}: {problem}"[:300], raw))
+            answer.bad.append((f"{type(problem).__name__}: {why(problem)}"[:300], raw))
     return answer
 
 

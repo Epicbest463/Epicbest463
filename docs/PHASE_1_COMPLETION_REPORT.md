@@ -9,13 +9,13 @@ December 27, 2026. The smaller version agreed on that day: Python, FastAPI and P
 | Project audited, architecture documented | Done | `PHASE_1_AUDIT_AND_PLAN.md`, `ARCHITECTURE.md` |
 | Migrations work, also backwards | Done | `test_migrations_go_down_and_up_and_match_the_code` |
 | Several chains, coins told apart across them | Done | 8 chains known, 4 collected. `test_same_address_on_two_chains_is_two_coins` |
-| Two providers | Done | GeckoTerminal, DexScreener |
+| Two providers | Done | GeckoTerminal, DexScreener. Each reports which chains it has, and raw answers have their own models |
 | Past data | Done | 5,461 hourly candles of 40 pools, 7 days, from one real download |
 | Live observations | Done | First unattended round December 27, 06:50 UTC: 84 of 88 records saved, 4 not listed by DexScreener |
 | Normalization, checks, job results | Done | `docs/DATA_INGESTION.md` |
 | API | Done | All 22 methods of the brief and one for the bots. No sign-in, for one computer only |
 | The site gets backend data | Done, in two ways | Live from the API on the same computer. On claude.ai from the API's saved answers, because that page can contact no server |
-| Tests pass | Done | 155 backend and 53 site tests. GitHub runs the backend tests and 8 of the site tests |
+| Tests pass | Done | 166 backend and 53 site tests. GitHub runs the backend tests and 8 of the site tests |
 | Nothing old broken | Done | 88 of 88 page checks. No page or test was removed |
 
 ## Tried for real

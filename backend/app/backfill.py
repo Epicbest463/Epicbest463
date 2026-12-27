@@ -9,6 +9,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from app.chains import discover
 from app.chains.registry import CHAINS, sync_registry
 from app.db import engine
 from app.history import backfill
@@ -35,6 +36,7 @@ def main() -> int:
             session.commit()
             for folder in ("market", "candles"):
                 archive.restore(session, a.data / folder, now - timedelta(days=8))
+            discover.restore(session, a.data / "providers.json")
             close_dead_runs(session, now)
             for c in a.chain or [c.slug for c in CHAINS.values() if c.enabled]:
                 run = backfill.work(session, backfill.begin(session, gecko.slug, c, a.timeframe, now - timedelta(days=a.days), now).id, gecko)

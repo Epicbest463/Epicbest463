@@ -5,7 +5,7 @@ PostgreSQL 16 or newer. Models: `backend/app/models.py`. Migrations: `backend/mi
 | Table | Holds | One row per |
 |---|---|---|
 | `chains` | Slug, name, family (`evm` or `solana`), on or off | Chain |
-| `providers`, `provider_networks` | Providers, and how each names each chain | Provider, and provider + chain |
+| `providers`, `provider_networks` | Providers with the chains they said they have, and how each names each of our chains | Provider, and provider + chain |
 | `assets` | Coins: address, symbol, name, decimals | Chain + address |
 | `asset_metadata_history` | Changes of a name, symbol or decimals, and who said it | Change |
 | `venues` | Exchanges on a chain | Chain + exchange |
@@ -30,4 +30,4 @@ PostgreSQL 16 or newer. Models: `backend/app/models.py`. Migrations: `backend/mi
     alembic downgrade -1       # one step back
     alembic check              # do the models and the migrations agree?
 
-`0001` makes all tables, `0002` adds the settings of a job. The tests go down to nothing and up again. Monthly parts of `market_candles` are made when needed (`app/partitions.py`).
+`0001` makes all tables, `0002` adds the settings of a job, `0003` the chains of each provider. The tests go down to nothing and up again. Monthly parts of `market_candles` are made when needed (`app/partitions.py`).

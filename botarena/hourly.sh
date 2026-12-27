@@ -16,7 +16,7 @@ fi
 # The market history of 4 chains (backend/). Its trouble must not stop the meme coins, and the other way round.
 ../backend/scripts/collect.sh > /tmp/market.log 2>&1 && MARKET=1 || MARKET=0
 grep "^MARKET" /tmp/market.log || tail -5 /tmp/market.log
-git add ../data/market jobs/market.json 2>/dev/null || true
+for f in ../data/market jobs/market.json ../data/providers.json jobs/chains.json; do git add "$f" 2>/dev/null || true; done
 if ! git diff --cached --quiet; then
   git commit -q -m "Market history: hourly round"
   git push -q origin $B || { git fetch -q origin $B && git merge -q --no-edit FETCH_HEAD && git push -q origin $B; }

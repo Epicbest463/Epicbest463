@@ -5,7 +5,9 @@ from typing import Any
 
 from app.chains.addresses import asset_address, pool_address
 from app.chains.registry import chain
-from app.providers.base import Answer, BadRecord, Coin, Http, Observation, ProviderError, collect, number, price
+from app.providers.base import Answer, BadRecord, Coin, Http, Networks, Observation, ProviderError, collect, number, price, read
+from app.providers.raw.common import Change, Trades
+from app.providers.raw.geckoterminal import Link, RawCandles, RawNetworks, RawPool, RawPools, TokenFacts
 
 SLUG, PAGE = "geckoterminal", 1000
 TIMEFRAMES = {"5m": ("minute", 5), "15m": ("minute", 15), "1h": ("hour", 1), "4h": ("hour", 4), "1d": ("day", 1)}
@@ -28,38 +30,46 @@ class GeckoTerminal:
         unit, size = TIMEFRAMES[timeframe]
         body = self.http.get(f"/networks/{chain(chain_slug).networks[SLUG]}/pools/{pool}/ohlcv/{unit}", aggregate=size, limit=PAGE,
                              before_timestamp=int(before.timestamp()) - 1, currency="usd", token="base")
-        try:
-            rows, coin = body["data"]["attributes"]["ohlcv_list"], body["meta"]["base"]["address"]
-        except (KeyError, TypeError):
-            raise ProviderError(SLUG, "the answer has no candles") from None
+        answer = read(SLUG, RawCandles, body, "candles")
+        coin = answer.meta.base.address
         if asset_address(chain_slug, coin) != base:
             raise ProviderError(SLUG, f"the candles are of another coin ({coin})")
-        return rows
+        return answer.data.attributes.ohlcv_list
+
+    def networks(self) -> Networks:
+        """Its full list, 100 on a page."""
+        names: dict[str, str] = {}
+        for page in range(1, 21):
+            found = read(SLUG, RawNetworks, self.http.get("/networks", page=page), "list of chains").data
+            names |= {n.id: n.attributes.name for n in found}
+            if len(found) < 100:
+                return Networks(names, whole=True)
+        raise ProviderError(SLUG, "the list of chains has no end")
 
     def _ask(self, chain_slug: str, path: str, **params: Any) -> Answer:
         body = self.http.get(f"/networks/{chain(chain_slug).networks[SLUG]}/{path}", include="base_token,quote_token", **params)
-        if not isinstance(body, dict) or not isinstance(body.get("data"), list):
-            raise ProviderError(SLUG, "the answer has no list of pools")
-        tokens = {t["id"]: t.get("attributes") or {} for t in body.get("included") or [] if t.get("type") == "token"}
-        return collect(chain_slug, body["data"], lambda c, raw: convert(c, raw, tokens))
+        answer = read(SLUG, RawPools, body, "list of pools")
+        tokens = {t.id: TokenFacts.model_validate(t.attributes or {}) for t in answer.included or [] if t.type == "token"}
+        return collect(chain_slug, answer.data, lambda c, raw: convert(c, raw, tokens))
 
 
-def convert(chain_slug: str, raw: dict[str, Any], tokens: dict[str, dict[str, Any]]) -> Observation:
-    a, rel, prefix = raw["attributes"], raw["relationships"], chain(chain_slug).networks[SLUG] + "_"
+def convert(chain_slug: str, raw: dict[str, Any], tokens: dict[str, TokenFacts]) -> Observation:
+    pool, prefix = RawPool.model_validate(raw), chain(chain_slug).networks[SLUG] + "_"
+    a, rel = pool.attributes, pool.relationships
 
-    def coin(side: str) -> Coin:
-        token_id = ((rel.get(side) or {}).get("data") or {}).get("id")
+    def coin(link: Link | None, side: str) -> Coin:
+        token_id = link.data.id if link and link.data else None
         if not token_id or not token_id.startswith(prefix):
             raise BadRecord(f"no {side} on this chain")
-        t = tokens.get(token_id, {})
-        return Coin(asset_address(chain_slug, token_id.removeprefix(prefix)), t.get("symbol"), t.get("name"), t.get("decimals"))
+        t = tokens.get(token_id) or TokenFacts()
+        return Coin(asset_address(chain_slug, token_id.removeprefix(prefix)), t.symbol, t.name, t.decimals)
 
-    day, change = (a.get("transactions") or {}).get("h24") or {}, a.get("price_change_percentage") or {}
+    day, change = (a.transactions.h24 if a.transactions else None) or Trades(), a.price_change_percentage or Change()
     return Observation(
-        chain=chain_slug, pool=pool_address(chain_slug, a["address"]), venue=((rel.get("dex") or {}).get("data") or {}).get("id"),
-        base=coin("base_token"), quote=coin("quote_token"), price_usd=price(a.get("base_token_price_usd")),
-        liquidity_usd=number(a.get("reserve_in_usd"), "liquidity"), volume_24h_usd=number((a.get("volume_usd") or {}).get("h24"), "volume"),
-        fdv_usd=number(a.get("fdv_usd"), "fdv"), market_cap_usd=number(a.get("market_cap_usd"), "market cap"),
-        trades_24h=int(day["buys"]) + int(day["sells"]) if day.get("buys") is not None and day.get("sells") is not None else None,
-        change_1h_pct=number(change.get("h1"), "1h change", low=Decimal(-100)), change_24h_pct=number(change.get("h24"), "24h change", low=Decimal(-100)),
-        pool_created_at=datetime.fromisoformat(a["pool_created_at"]) if a.get("pool_created_at") else None)
+        chain=chain_slug, pool=pool_address(chain_slug, a.address), venue=rel.dex.data.id if rel.dex and rel.dex.data else None,
+        base=coin(rel.base_token, "base_token"), quote=coin(rel.quote_token, "quote_token"), price_usd=price(a.base_token_price_usd),
+        liquidity_usd=number(a.reserve_in_usd, "liquidity"), volume_24h_usd=number(a.volume_usd.h24 if a.volume_usd else None, "volume"),
+        fdv_usd=number(a.fdv_usd, "fdv"), market_cap_usd=number(a.market_cap_usd, "market cap"),
+        trades_24h=day.buys + day.sells if day.buys is not None and day.sells is not None else None,
+        change_1h_pct=number(change.h1, "1h change", low=Decimal(-100)), change_24h_pct=number(change.h24, "24h change", low=Decimal(-100)),
+        pool_created_at=datetime.fromisoformat(a.pool_created_at) if a.pool_created_at else None)
