@@ -10,6 +10,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.chains.registry import sync_registry
+from app.datasets import service
 from app.db import engine
 from app.ingestion import archive, report
 from app.ingestion.collect import collect
@@ -28,6 +29,8 @@ def main() -> int:
             sync_registry(session)
             session.commit()
             archive.restore(session, a.archive, datetime.now(UTC) - timedelta(days=1))
+            archive.restore(session, a.archive.parent / "candles", datetime.now(UTC) - timedelta(days=8))
+            service.restore_files(session, a.archive.parent / "datasets")
             runs, skipped = collect(session, GeckoTerminal(), [DexScreener()], force=a.force)
             if skipped:
                 report.write(a.report, "SKIPPED", note=skipped)

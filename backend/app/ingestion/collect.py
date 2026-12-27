@@ -23,6 +23,7 @@ FIRST_ROUND = 10      # new pools when a chain has none yet
 NEW_PER_ROUND = 1     # new pools in every later round
 MIN_GAP = timedelta(minutes=20)
 DISAGREE = Decimal("0.05")
+LONGEST = timedelta(hours=2)  # no download takes this long
 LOCK = 4_630_001
 
 
@@ -37,8 +38,8 @@ def outcome(run: IngestionRun) -> str:
     return "FAILED"
 
 
-def start(session: Session, kind: str, chain: str, provider: str, now: datetime) -> IngestionRun:
-    run = IngestionRun(id=uuid4(), kind=kind, status="RUNNING", started_at=now, processed=0, saved=0, rejected=0, missing=0, errors=[],
+def start(session: Session, kind: str, chain: str, provider: str, now: datetime, params: dict | None = None) -> IngestionRun:
+    run = IngestionRun(id=uuid4(), kind=kind, status="RUNNING", started_at=now, processed=0, saved=0, rejected=0, missing=0, errors=[], params=params or {},
                        **store.ids(session, chain, provider))
     session.add(run)
     session.commit()  # so a crash leaves a trace
@@ -141,8 +142,8 @@ def compare(session: Session, runs: list[IngestionRun]) -> int:
 
 
 def close_dead_runs(session: Session, now: datetime) -> None:
-    """A run that never finished was stopped halfway, so it failed."""
-    for run in session.scalars(select(IngestionRun).filter_by(status="RUNNING")).all():
+    """A run that never finished was stopped halfway, so it failed. Downloads of past candles run beside the hourly round, so they get 2 hours."""
+    for run in session.scalars(select(IngestionRun).where(IngestionRun.status == "RUNNING", (IngestionRun.kind != "candles") | (IngestionRun.started_at < now - LONGEST))).all():
         run.errors, run.finished_at = [*run.errors, {"reason": "Stopped before it finished", "times": 1}], now
         run.status = outcome(run)
     session.commit()

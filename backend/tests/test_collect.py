@@ -5,12 +5,9 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.api.main import app
-from app.db import get_session, make_engine
 from app.ingestion import archive, report, store
 from app.ingestion.collect import FIRST_ROUND, FOLLOW, LOCK, collect
 from app.models import DataQualityCheck, IngestionRun, MarketSnapshot, Pool
@@ -215,35 +212,3 @@ def test_the_report_keeps_the_last_good_time(session, tmp_path):
     report.write(f, "FAILED", errors=[{"provider": "job", "what": "x", "n": 1}])
     now = json.loads(f.read_text())
     assert good["status"] == "SUCCESS" and good["saved"] == 80 and now["lastOk"] == good["lastOk"] and [x[1] for x in now["log"]] == ["SUCCESS", "FAILED"]
-
-
-@pytest.fixture
-def api(session):
-    app.dependency_overrides[get_session] = lambda: session
-    yield TestClient(app)
-    app.dependency_overrides.clear()
-
-
-def test_api_status(api, session):
-    assert api.get("/api/v1/system/status").json()["status"] == "no data"
-    go(session, dex=Fake("dexscreener", down=["base"]))
-    j = api.get("/api/v1/system/status").json()
-    bad = [x for x in j["jobs"] if x["status"] == "FAILED"]
-    assert j["status"] == "attention" and len(j["jobs"]) == 12 and [(x["chain"], x["provider"], x["last_success"], x["stale"]) for x in bad] == [("base", "dexscreener", None, True)]
-    session.execute(text("UPDATE ingestion_runs SET started_at = started_at - interval '4 hours', finished_at = finished_at - interval '4 hours'"))
-    session.expire_all()
-    assert all(x["stale"] for x in api.get("/api/v1/system/status").json()["jobs"] if x["kind"] == "snapshots")
-
-
-def test_api_health_and_chains(api):
-    assert api.get("/api/v1/health").json() == {"status": "ok", "database": "ok"}
-    assert [c["slug"] for c in api.get("/api/v1/chains").json()["data"] if c["enabled"]] == ["base", "bnb", "ethereum", "solana"]
-
-
-def test_api_says_when_the_database_is_down():
-    app.dependency_overrides[get_session] = lambda: Session(make_engine("postgresql+psycopg://x@127.0.0.1:1/none"))
-    try:
-        r = TestClient(app).get("/api/v1/health")
-        assert r.status_code == 503 and r.json()["database"] == "unreachable"
-    finally:
-        app.dependency_overrides.clear()

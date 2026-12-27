@@ -105,3 +105,18 @@ def test_an_answer_of_the_wrong_form_is_an_error(body):
         GeckoTerminal(http("geckoterminal", body)[0]).pools("ethereum", [P])
     with pytest.raises(ProviderError):
         DexScreener(http("dexscreener", body)[0]).pools("ethereum", [P])
+
+
+def test_candles_ask_for_older_ones_and_refuse_another_coin():
+    from datetime import UTC, datetime
+    pool, coin = "0x" + "1" * 40, "0x" + "a" * 40
+    asked = []
+
+    def answer(request):
+        asked.append(dict(request.url.params) | {"path": request.url.path})
+        return httpx.Response(200, json={"data": {"attributes": {"ohlcv_list": [[3600, 1, 1, 1, 1, 0]]}}, "meta": {"base": {"address": coin.upper().replace("0X", "0x")}}})
+    g = GeckoTerminal(Http("geckoterminal", "https://x.test/api/v2", per_minute=6000, client=httpx.Client(base_url="https://x.test/api/v2", transport=httpx.MockTransport(answer))))
+    assert g.candles("base", pool, coin, "4h", datetime.fromtimestamp(7200, UTC)) == [[3600, 1, 1, 1, 1, 0]]
+    assert asked[0]["path"].endswith(f"/networks/base/pools/{pool}/ohlcv/hour") and asked[0]["aggregate"] == "4" and asked[0]["before_timestamp"] == "7199" and asked[0]["currency"] == "usd"
+    with pytest.raises(ProviderError, match="another coin"):
+        g.candles("base", pool, "0x" + "b" * 40, "1h", datetime.fromtimestamp(7200, UTC))

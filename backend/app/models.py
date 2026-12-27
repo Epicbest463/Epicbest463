@@ -144,6 +144,7 @@ class IngestionRun(Base):
     missing: Mapped[int] = mapped_column(server_default="0")  # asked for, but not in the answer
     errors: Mapped[list[Any]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     note: Mapped[str | None]
+    params: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     started_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
 
