@@ -20,11 +20,13 @@ Simulated results have their own tables. Market tables never point at them.
 
 | Table | Holds | One row per |
 |---|---|---|
-| `portfolios` | One pot of fake money: a bot's, later also the collective's | Portfolio |
+| `portfolios` | One pot of fake money: a bot's or the collective's | Portfolio |
 | `decisions` | Every choice to buy, sell or do nothing, with the reason, the numbers it saw and how it ended | Portfolio + number |
 | `positions` | A coin held by one portfolio: units, cost, what it brought | Portfolio + the decision that opened it |
 | `simulated_trades` | A filled order: real price, fee, money lost to a small pool, cash after | Portfolio + decision |
 | `portfolio_values` | Cash, holdings, realized, unrealized and costs | Portfolio + round |
+| `market_conditions` | Rising, falling, mixed or unknown, from the real prices of that round | Round |
+| `findings` | A coin that fits a bot's rule, also when the bot has no room for it | Round + bot + pool |
 
 They are made again from the files after every round, all or nothing.
 
@@ -44,4 +46,4 @@ They are made again from the files after every round, all or nothing.
     alembic downgrade -1       # one step back
     alembic check              # do the models and the migrations agree?
 
-`0001` makes all tables, `0002` adds the settings of a job, `0003` the chains of each provider, `0004` the simulated portfolios. The tests go down to nothing and up again. Monthly parts of `market_candles` are made when needed (`app/partitions.py`).
+`0001` makes all tables, `0002` adds the settings of a job, `0003` the chains of each provider, `0004` the simulated portfolios, `0005` findings and market conditions. The tests go down to nothing and up again. Monthly parts of `market_candles` are made when needed (`app/partitions.py`).

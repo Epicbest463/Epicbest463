@@ -26,7 +26,7 @@ function marketApi(saved, server = null, get = (...a) => fetch(...a)) {
     chains: () => list("/chains"), assets: w => list("/assets?search=" + encodeURIComponent(w)), assetMarkets: id => list(`/assets/${id}/markets`),
     overview: () => list("/markets/overview"), markets: () => list("/markets/trending?limit=1000"), candles: id => list(`/pools/${id}/candles?timeframe=1h&limit=1000&since=${new Date(Date.now() - 3 * 864e5).toISOString()}`),
     providers: () => list("/system/providers"), jobs: () => list("/ingestion/jobs?limit=40"), quality: () => list("/ingestion/quality?limit=60"), datasets: () => list("/datasets"), bots: () => list("/research/bots"),
-    portfolios: () => list("/portfolios"), decisions: id => list(`/portfolios/${id}/decisions?limit=40`),
+    portfolios: () => list("/portfolios"), compare: () => list("/portfolios/compare"), collective: () => list("/research/collective"), decisions: id => list(`/portfolios/${id}/decisions?limit=40`),
   };
 }
 // What to show for one coin: GeckoTerminal's numbers, or DexScreener's where that said nothing. n = null when nobody said.
@@ -45,5 +45,5 @@ function marketLine(candles) {
 }
 // A bot decides every hour, so the same "did nothing" in a row becomes one line. Newest first, as it comes in.
 function decisionLines(list) {
-  const out = []; for (const d of list) { const last = out.at(-1), at = Date.parse(d.at); if (d.action === "HOLD" && last?.action === "HOLD" && last.why === d.why) { last.times++; last.from = at; } else out.push({ action: d.action, coin: d.coin, chain: d.chain, why: d.why, outcome: d.outcome, more: d.outcome_why, at, from: at, times: 1 }); } return out;
+  const out = []; for (const d of list) { const last = out.at(-1), at = Date.parse(d.at); if (d.action === "HOLD" && last?.action === "HOLD" && last.why === d.why) { last.times++; last.from = at; } else out.push({ action: d.action, coin: d.coin, chain: d.chain, why: d.why, outcome: d.outcome, more: d.outcome_why, bots: d.saw?.bots || [], at, from: at, times: 1 }); } return out;
 }

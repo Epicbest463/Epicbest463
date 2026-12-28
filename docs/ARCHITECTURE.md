@@ -27,6 +27,7 @@ Everything here is research with fake money. No part can trade, and none may be 
 | `app/validate` | Candle checks. Pure functions | Everything else |
 | `app/datasets` | Fixed, versioned selections with a checksum | Who uses them |
 | `app/bots` | Frozen rules and the replay | The database and the API |
+| `app/collective` | `rules` (frozen before the first trade) and `manager`: findings, market, the shared portfolio and 100 managers with shuffled findings | The database and the API. It reads the bots, never changes them |
 | `app/portfolios` | The record of every simulated decision: `ledger` (files), `store` (database) | How a bot decides |
 | `app/api` | Questions and answers, `/api/v1` | How data was collected |
 | `botarena/market.js` | The only place on the site that knows where market data comes from | How it is shown |
@@ -40,6 +41,8 @@ Everything here is research with fake money. No part can trade, and none may be 
 5. **Nothing is repaired or filled in.** Bad records are kept beside the reason. Missing is null, zero is zero.
 6. **Bots are replayed from the files every time.** What they decided is also written down, one file per round in `data/portfolios`. If a replay says something else than the record with the same market data, the job fails and writes nothing. If older market data came in later, the rounds after it are worked out again and `revisions.jsonl` says so.
 7. **The API has no sign-in,** so it must listen only on `127.0.0.1`. Add sign-in and limits before hosting it.
+8. **The collective has its own money.** It starts at $100 on 2026-12-28 12:00 UTC and reads what the 9 bots find. No table or function moves money between portfolios. Its test is luck with the same rules: 100 managers that get the same findings on other coins.
+9. **Everyone is compared from the same moment,** the collective's first round. Nothing is filled in for the time before.
 
 ## For the AI research part later
 

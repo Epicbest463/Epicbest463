@@ -31,6 +31,8 @@ Start: `uvicorn app.api.main:app --host 127.0.0.1 --port 8000`. Then `/` is the 
 | `POST /datasets` | 201 with a new version, or 200 with the newest one if nothing changed |
 | `GET /datasets`, `/datasets/{id}`, `/datasets/{id}/versions`, `POST /datasets/{id}/validate` | Datasets |
 | `GET /research/bots` | The market bots (numbers here are not text: they are results, not prices) |
+| `GET /research/collective` | The portfolio manager against 100 managers with shuffled findings |
+| `GET /portfolios/compare` | Bots and collective from the same moment: return, realized, unrealized, worst fall, wins, costs, decisions, and results per kind of market |
 | `GET /portfolios` | Every simulated portfolio: cash, realized, unrealized, costs, deepest fall, number of decisions |
 | `GET /portfolios/{slug}/decisions?action=`, `/portfolios/{slug}/transactions` | What it chose and why, and every filled order. Newest first |
 

@@ -113,7 +113,7 @@ class Manager(Player):
         for s in liked:
             dollars, no = self.size(r, v, s, support[s.pool], need)
             if no is None:
-                bots = f"{support[s.pool]:g} of support from the bots, market {v.market.lower()}"
+                bots = f"The bots give it {support[s.pool]:g} points, and the market is {v.market.lower()}"
                 n = self.decide(r.at, "BUY", bots, s.pool, self.saw(v, s, support))
                 self.asked[n], self.depth[n] = dollars, s.liquidity or 0.0
                 self.orders, self.bought = [(s.pool, r.at, bots, n)], r.at
