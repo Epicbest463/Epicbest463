@@ -13,6 +13,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: node --test botarena/job.test.mjs botarena/market.test.mjs
+      - run: bash botarena/sync.test.sh
   backend:
     runs-on: ubuntu-latest
     services:
