@@ -10,8 +10,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from app.bots.replay import Played, played
+from app.bots.replay import Played
 from app.bots.rules import START
+from app.collective.manager import Collective, played
 from app.ingestion.archive import files
 
 FORMAT = 1
@@ -28,9 +29,10 @@ class Written:
     revised: list[str] = field(default_factory=list)    # rounds worked out again, because older market data came in later
 
 
-def of_rounds(x: Played, market: list[Path]) -> list[dict[str, Any]]:
+def of_rounds(x: Played, c: Collective, market: list[Path]) -> list[dict[str, Any]]:
     """What goes in each file. data = a fingerprint of all market files up to that round."""
     prints, mark = [], hashlib.sha256()
+    views, seen = {at: (v, end) for (at, v), end in zip(c.views, c.ends, strict=True)}, 0
     for f in market:
         mark.update(hashlib.sha256(f.read_bytes()).digest())
         prints.append((f, mark.hexdigest()[:16]))
@@ -40,6 +42,10 @@ def of_rounds(x: Played, market: list[Path]) -> list[dict[str, Any]]:
         out.append({"format": FORMAT, "round": at.isoformat(), "simulated": True, "data": by_name[name], "file": name,
                     "portfolios": {p.bot.id: p.log[a:b] for p, a, b in zip(x.bots, before, ends, strict=True)}})
         before = ends
+        if at in views:                                                 # the collective started later, and older files stay as they are
+            v, end = views[at]
+            out[-1] |= {"format": 2, "market": {"condition": v.market, "up": v.up, "coins": v.coins}, "findings": v.found, "trust": v.trust}
+            out[-1]["portfolios"]["collective"], seen = (c.manager.log or [])[seen:end], end
     return out
 
 
@@ -68,7 +74,7 @@ def save(folder: Path, rounds: list[dict[str, Any]], now: datetime | None = None
     return done
 
 
-def record(data: Path) -> tuple[Played, Written]:
+def record(data: Path) -> tuple[Played, Collective, Written]:
     market = files(data / "market", START - timedelta(days=1))
-    x = played(data / "market")
-    return x, save(data / "portfolios", of_rounds(x, market))
+    x, c = played(data / "market")
+    return x, c, save(data / "portfolios", of_rounds(x, c, market))

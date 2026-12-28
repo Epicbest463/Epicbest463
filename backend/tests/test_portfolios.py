@@ -10,15 +10,16 @@ from sqlalchemy.exc import IntegrityError
 
 from app.bots import replay
 from app.bots.rules import BOTS, START
+from app.collective import manager
+from app.collective import rules as R
 from app.ingestion import archive
-from app.models import Decision, Portfolio, PortfolioValue, Position, SimulatedTrade
+from app.models import Decision, Finding, MarketCondition, Portfolio, PortfolioValue, Position, SimulatedTrade
 from app.portfolios import ledger, store
 from tests.test_api import api, data  # noqa: F401 - api is a fixture
 from tests.test_bots import H, play, player, rnd, seen
 from tests.test_collect import Fake, collect
 
-TABLES = (Decision, Position, SimulatedTrade, PortfolioValue)
-ABOUT = {b.id: b.buys for b in BOTS}
+TABLES = (Decision, Position, SimulatedTrade, PortfolioValue, MarketCondition, Finding)
 
 
 def bumpy(n):
@@ -44,7 +45,7 @@ def market(session, tmp_path, n=9):
                 row[col.index(k)] = v
         for p in b["pools"]:
             p[6] = (START + timedelta(days=9)).isoformat()
-        f = folder / f"2026/12/28/{i:02}0500.json.gz"
+        f = folder / f"{START + i * H:%Y/%m/%d/%H}0500.json.gz"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(gzip.compress(json.dumps(b).encode(), mtime=0))
     return folder
@@ -101,9 +102,9 @@ def test_an_order_keeps_its_own_number_when_a_coin_is_written_off_in_between():
 
 def test_the_past_can_not_be_edited(session, tmp_path):
     folder = market(session, tmp_path)
-    _, w = ledger.record(tmp_path)
+    _, _, w = ledger.record(tmp_path)
     files = sorted((tmp_path / "portfolios").glob("*/*/*/*.json"))
-    assert w.new == len(files) == 9 and ledger.record(tmp_path)[1].new == 0
+    assert w.new == len(files) == 9 and ledger.record(tmp_path)[2].new == 0
     one = json.loads(files[4].read_text())
     assert one["simulated"] and set(one["portfolios"]) == {b.id for b in BOTS}
     kept = files[4].read_text()
@@ -117,25 +118,25 @@ def test_the_past_can_not_be_edited(session, tmp_path):
     for r in body["runs"]:
         r["started_at"] = (START + timedelta(hours=2, minutes=30)).isoformat()
     late.write_bytes(gzip.compress(json.dumps(body).encode(), mtime=0))
-    _, w = ledger.record(tmp_path)
+    _, _, w = ledger.record(tmp_path)
     assert w.new == 1 and w.revised[0] == "2026/12/28/030500" and len(w.revised) == 6 and "Older market data" in (tmp_path / "portfolios/revisions.jsonl").read_text()
 
 
-def loaded(session, tmp_path):
-    folder = market(session, tmp_path)
-    x, _ = ledger.record(tmp_path)
-    store.load(session, x, folder, ABOUT)
-    return x, folder
+def loaded(session, tmp_path, n=30):
+    folder = market(session, tmp_path, n)
+    x, c, _ = ledger.record(tmp_path)
+    store.load(session, x, c, folder)
+    return x, c, folder
 
 
 def test_the_database_says_the_same_as_the_bots(session, tmp_path, api):  # noqa: F811
-    x, folder = loaded(session, tmp_path)
+    x, c, folder = loaded(session, tmp_path)
     count = lambda: [session.scalar(select(func.count()).select_from(t)) for t in TABLES]  # noqa: E731
     before = count()
-    store.load(session, x, folder, ABOUT)
-    assert count() == before and before[3] == 9 * 9 and before[2] > 0
+    store.load(session, x, c, folder)
+    assert count() == before and before[3] == 9 * 30 + 18 and min(before) > 0
     got = {p["slug"]: p for p in data(api, "/portfolios")}
-    for p in x.bots:
+    for p in (*x.bots, c.manager):
         o = got[p.bot.id]
         assert float(o["value"]) == pytest.approx(p.value) and o["finished"] == len(p.done) and o["simulated"] and float(o["fees_paid"]) == pytest.approx(p.fees) and sum(o["decisions"].values()) == p.decided
     slug = max(got, key=lambda s: got[s]["finished"])
@@ -146,10 +147,10 @@ def test_the_database_says_the_same_as_the_bots(session, tmp_path, api):  # noqa
 
 
 def test_a_coin_this_database_never_saw_is_looked_up_in_the_files(session, tmp_path):
-    x, folder = loaded(session, tmp_path)
+    x, c, folder = loaded(session, tmp_path)
     session.execute(text("TRUNCATE pools CASCADE"))
     session.commit()
-    assert store.load(session, x, folder, ABOUT) > 0
+    assert store.load(session, x, c, folder) > 0
 
 
 @pytest.mark.parametrize("bad", ["money from nowhere", "another's decision", "twice", "same coin twice", "negative cash"])
@@ -179,7 +180,40 @@ def test_the_real_record_matches_the_real_market_files():
     if not (root / "portfolios").exists():
         pytest.skip("no record yet")
     market_files = archive.files(root / "market", START - timedelta(days=1))
-    for r in ledger.of_rounds(replay.played(root / "market"), market_files):
+    for r in ledger.of_rounds(*manager.played(root / "market"), market_files):
         f = root / "portfolios" / f"{r['file']}.json"
         if f.exists() and json.loads(f.read_text())["data"] == r["data"]:
             assert json.loads(f.read_text()) == json.loads(json.dumps(r))
+
+
+def test_the_record_of_a_round_shows_the_findings_behind_the_choice(session, tmp_path):
+    loaded(session, tmp_path)
+    old, new = (json.loads((tmp_path / f"portfolios/2026/12/28/{h}0500.json").read_text()) for h in (11, 12))
+    assert "findings" not in old and "collective" not in old["portfolios"] and new["market"]["condition"] == "Rising" and set(new["trust"]) == {b.id for b in BOTS}
+    first = new["portfolios"]["collective"][0]
+    assert first["action"] == "BUY" and first["saw"]["bots"] == new["findings"][first["pool"]] and len(first["saw"]["bots"]) >= 2
+
+
+def test_everyone_is_compared_from_the_same_moment(session, tmp_path, api):  # noqa: F811
+    x, c, _ = loaded(session, tmp_path)
+    j = data(api, "/portfolios/compare")
+    assert len(j["portfolios"]) == 10 and j["rounds"] == 18 == sum(j["conditions"].values()) and j["since"].startswith("2026-12-28T12:05")
+    for q in j["portfolios"]:
+        assert float(q["value"]) - float(q["base"]) == pytest.approx(float(q["realized"]) + float(q["unrealized"])) and q["total_return"] == pytest.approx(float(q["value"]) / float(q["base"]) - 1, abs=1e-5)
+        whole = 1.0
+        for m in q["markets"].values():
+            whole *= 1 + m["change"]
+        assert whole - 1 == pytest.approx(q["total_return"], abs=1e-4) and sum(m["rounds"] for m in q["markets"].values()) == 17
+    bot, p = next(q for q in j["portfolios"] if q["slug"] == "deep"), next(p for p in x.bots if p.bot.id == "deep")
+    assert float(bot["base"]) == pytest.approx([e for e in p.log if e["kind"] == "value"][12]["cash"] + [e for e in p.log if e["kind"] == "value"][12]["holdings"]) and float(next(q for q in j["portfolios"] if q["kind"] == "collective")["base"]) == 100
+    assert bot["finished"] == sum(t["sold"] > j["since"].replace("Z", "+00:00") for t in p.done)
+    r = data(api, "/research/collective")
+    assert r["value"] == round(c.manager.value, 2) and r["rounds"] == 18
+
+
+def test_nobody_is_compared_before_the_collective_starts(session, tmp_path, api):  # noqa: F811
+    loaded(session, tmp_path, 5)
+    j = data(api, "/portfolios/compare")
+    assert j["since"] is None and j["portfolios"] == [] and j["start"].startswith("2026-12-28T12:00") and R.POT == 100
+    me = next(p for p in data(api, "/portfolios") if p["kind"] == "collective")
+    assert float(me["value"]) == 100 and me["at"] is None and data(api, "/research/collective")["rounds"] == 0

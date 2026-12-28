@@ -5,7 +5,6 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from app.bots.rules import BOTS
 from app.chains.registry import sync_registry
 from app.db import engine
 from app.ingestion import report
@@ -20,10 +19,10 @@ def main() -> int:
     p.add_argument("--report", type=Path, required=True)
     a = p.parse_args()
     try:
-        played, w = ledger.record(a.data)
+        played, together, w = ledger.record(a.data)
         with Session(engine()) as session:
             sync_registry(session)
-            n = store.load(session, played, a.data / "market", {b.id: b.buys for b in BOTS})
+            n = store.load(session, played, together, a.data / "market")
     except Exception as crash:
         report.write(a.report, "FAILED", errors=[{"provider": "job", "what": f"{type(crash).__name__}: {crash}"[:300], "n": 1}], **LOOK)
         print("DECISIONS FAILED")

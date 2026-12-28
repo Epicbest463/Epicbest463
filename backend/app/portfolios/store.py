@@ -12,8 +12,10 @@ from sqlalchemy.orm import Session
 
 from app.bots.replay import Played, Player
 from app.bots.rules import POT, START
+from app.collective import rules as R
+from app.collective.manager import Collective
 from app.ingestion.archive import files, load_pools
-from app.models import Chain, Decision, Pool, Portfolio, PortfolioValue, Position, SimulatedTrade
+from app.models import Chain, Decision, Finding, MarketCondition, Pool, Portfolio, PortfolioValue, Position, SimulatedTrade
 
 
 def pool_ids(session: Session, wanted: set[str], market: Path) -> dict[str, UUID]:
@@ -32,6 +34,11 @@ def pool_ids(session: Session, wanted: set[str], market: Path) -> dict[str, UUID
     if missing := wanted - have.keys():
         raise LookupError(f"No saved round knows {sorted(missing)[0]}")
     return have
+
+
+def put(session: Session, table: type, l: list[dict[str, Any]]) -> None:
+    for i in range(0, len(l), 1000):
+        session.execute(insert(table), l[i:i + 1000])
 
 
 def exact(v: float) -> Decimal:
@@ -66,21 +73,23 @@ def rows(pid: UUID, p: Player, pool: dict[str, UUID]) -> dict[type, list[dict[st
     return {Decision: list(choices.values()), Position: list(held.values()), SimulatedTrade: trades, PortfolioValue: values}
 
 
-def load(session: Session, x: Played, market: Path, about: dict[str, str]) -> int:
-    pool = pool_ids(session, {e["pool"] for p in x.bots for e in p.log or [] if e.get("pool")}, market)
-    for table in (PortfolioValue, SimulatedTrade, Position, Decision):
+def load(session: Session, x: Played, c: Collective, market: Path) -> int:
+    pool = pool_ids(session, {e["pool"] for p in (*x.bots, c.manager) for e in p.log or [] if e.get("pool")} | {k for _, v in c.views for k in v.found}, market)
+    for table in (Finding, MarketCondition, PortfolioValue, SimulatedTrade, Position, Decision):
         session.execute(delete(table))
-    n = 0
-    for p in x.bots:
+    n, ids = 0, {}
+    for p, kind, about, start in [*((p, "bot", p.bot.buys, START) for p in x.bots), (c.manager, "collective", R.ABOUT, R.START)]:
         row = session.scalars(select(Portfolio).filter_by(slug=p.bot.id)).first()
         if not row:
-            row = Portfolio(id=uuid4(), slug=p.bot.id, kind="bot")
+            row = Portfolio(id=uuid4(), slug=p.bot.id, kind=kind)
             session.add(row)
-        row.name, row.specialization, row.start_cash, row.start_at = p.bot.name, about[p.bot.id], exact(POT), START
+        row.name, row.specialization, row.start_cash, row.start_at = p.bot.name, about, exact(POT), start
         session.flush()
+        ids[p.bot.id] = row.id
         for table, l in rows(row.id, p, pool).items():
             n += len(l)
-            for i in range(0, len(l), 1000):
-                session.execute(insert(table), l[i:i + 1000])
+            put(session, table, l)
+    put(session, MarketCondition, [{"at": at, "condition": v.market, "up_share": v.up, "coins": v.coins} for at, v in c.views])
+    put(session, Finding, [{"at": at, "portfolio_id": ids[b], "pool_id": pool[k]} for at, v in c.views for k, bots in v.found.items() for b in bots])
     session.commit()
     return n

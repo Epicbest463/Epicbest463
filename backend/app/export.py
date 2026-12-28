@@ -25,7 +25,7 @@ def bundle(client: TestClient) -> dict[str, Any]:
     now = datetime.now(UTC)
     out = {"at": now.isoformat(), "answers": {p: get(p, **q) for p, q in {
         "/chains": {}, "/system/providers": {}, "/system/status": {}, "/markets/overview": {}, "/markets/trending": {"limit": 1000},
-        "/ingestion/jobs": {"limit": 40}, "/ingestion/quality": {"limit": 60}, "/datasets": {}, "/research/bots": {}, "/portfolios": {}}.items()}, "candles": {}}
+        "/ingestion/jobs": {"limit": 40}, "/ingestion/quality": {"limit": 60}, "/datasets": {}, "/research/bots": {}, "/portfolios": {}, "/portfolios/compare": {}, "/research/collective": {}}.items()}, "candles": {}}
     for p in out["answers"]["/portfolios"]["data"]:
         out["answers"][f"/portfolios/{p['slug']}/decisions"] = get(f"/portfolios/{p['slug']}/decisions", limit=40)
     left: dict[str, int] = {}
