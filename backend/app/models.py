@@ -224,6 +224,24 @@ class DataQualityCheck(Base):
 
 # Everything below is SIMULATED. Real market data is only in the tables above, and nothing here is ever written back to them.
 
+class MarketCondition(Base):
+    """How the followed coins moved in one round. The only table here that is worked out from real prices alone."""
+    __tablename__ = "market_conditions"
+    __table_args__ = (one_of("condition", ("Rising", "Falling", "Mixed", "Unknown")), CheckConstraint("up_share BETWEEN 0 AND 1", name="up_share"), CheckConstraint("(condition = 'Unknown') = (up_share IS NULL)", name="known"), amount("coins"))
+    at: Mapped[datetime] = mapped_column(primary_key=True)
+    condition: Mapped[str] = mapped_column(String(10))
+    up_share: Mapped[float | None]
+    coins: Mapped[int]
+
+
+class Finding(Base):
+    """A coin that fits a bot's rule, also when the bot had no room for it. Research, not a trade."""
+    __tablename__ = "findings"
+    at: Mapped[datetime] = ref("market_conditions.at", primary_key=True)
+    portfolio_id: Mapped[uuid.UUID] = ref("portfolios.id", primary_key=True)
+    pool_id: Mapped[uuid.UUID] = ref("pools.id", primary_key=True)
+
+
 class Portfolio(Base):
     """Fake money that belongs to one bot, or to the collective. No two portfolios ever share a dollar."""
     __tablename__ = "portfolios"

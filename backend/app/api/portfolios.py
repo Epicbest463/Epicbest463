@@ -1,5 +1,7 @@
 """The simulated portfolios. Every answer here is a result of our own simulation with fake money, on real prices."""
+from collections import Counter
 from datetime import datetime
+from math import prod
 from typing import Any, Literal
 
 from fastapi import APIRouter
@@ -8,7 +10,8 @@ from sqlalchemy import func, select
 
 from app.api.markets import missing
 from app.api.schemas import DB, Many, Money, One, Paged, page_of
-from app.models import Asset, Chain, Decision, Pool, Portfolio, PortfolioValue, Position, SimulatedTrade
+from app.collective.rules import START as COLLECTIVE_START
+from app.models import Asset, Chain, Decision, MarketCondition, Pool, Portfolio, PortfolioValue, Position, SimulatedTrade
 
 router = APIRouter(prefix="/api/v1", tags=["simulated portfolios"])
 
@@ -34,6 +37,42 @@ class PortfolioOut(BaseModel):
     cancelled: int
     finished: int
     won: int
+
+
+class Phase(BaseModel):
+    """One portfolio while the market was rising, falling or mixed."""
+    rounds: int
+    change: float
+
+
+class Compared(BaseModel):
+    slug: str
+    kind: str
+    name: str
+    specialization: str
+    base: Money                  # its value when the collective started
+    value: Money
+    total_return: float          # since then, 0.1 = up 10%
+    realized: Money              # realized + unrealized = value - base
+    unrealized: Money
+    worst_drop: float
+    finished: int
+    won: int
+    costs: Money                 # fees and slip together
+    decisions: int
+    acted: int                   # of those, orders to buy or sell
+    markets: dict[str, Phase]
+
+
+class Comparison(BaseModel):
+    """Everyone from the same moment, so nobody gets credit or blame for the time before."""
+    simulated: Literal[True] = True
+    start: datetime              # when the collective may start
+    since: datetime | None       # its first round
+    until: datetime | None
+    rounds: int
+    conditions: dict[str, int]   # rounds per kind of market. This is from real prices
+    portfolios: list[Compared]
 
 
 class DecisionOut(BaseModel):
@@ -67,7 +106,7 @@ def drop(values: list[Any], top: Any) -> float:
     worst = 0.0
     for v in values:
         top = max(top, v)
-        worst = max(worst, float(1 - v / top))
+        worst = max(worst, float(1 - v / top)) if top else worst
     return round(worst, 6)
 
 
@@ -95,6 +134,32 @@ def find(session, slug: str) -> Portfolio:
 @router.get("/portfolios")
 def portfolios(session: DB) -> One[list[PortfolioOut]]:
     return One(data=[out(session, p) for p in session.scalars(select(Portfolio).order_by(Portfolio.kind, Portfolio.slug))])
+
+
+@router.get("/portfolios/compare")
+def compare(session: DB) -> One[Comparison]:
+    everyone = list(session.scalars(select(Portfolio).order_by(Portfolio.kind.desc(), Portfolio.slug)))
+    market = dict(session.execute(select(MarketCondition.at, MarketCondition.condition).order_by(MarketCondition.at)).all())
+    since = min(market, default=None)
+    done = [] if since is None else [since_then(session, p, since, market) for p in everyone]
+    return One(data=Comparison(start=next((p.start_at for p in everyone if p.kind == "collective"), COLLECTIVE_START), since=since, until=max(market, default=None), rounds=len(market), conditions=Counter(market.values()),
+                               portfolios=sorted((d for d in done if d), key=lambda d: (-d.total_return, d.slug))))
+
+
+def since_then(session, p: Portfolio, since: datetime, market: dict[datetime, str]) -> Compared | None:
+    v = list(session.scalars(select(PortfolioValue).where(PortfolioValue.portfolio_id == p.id, PortfolioValue.at >= since).order_by(PortfolioValue.at)))
+    if not v:
+        return None
+    a, z, worth = v[0], v[-1], [x.cash + x.holdings for x in v]
+    phases: dict[str, list[float]] = {}
+    for before, x, y in zip(v, worth, worth[1:], strict=False):       # the change of an hour belongs to the market at its start
+        phases.setdefault(market[before.at], []).append(float(y / x) if x else 1.0)
+    closed = select(func.count()).select_from(Position).where(Position.portfolio_id == p.id, Position.closed_at > since)
+    made = dict(session.execute(select(Decision.action, func.count()).where(Decision.portfolio_id == p.id, Decision.decided_at >= since).group_by(Decision.action)).all())
+    return Compared(slug=p.slug, kind=p.kind, name=p.name, specialization=p.specialization, base=worth[0], value=worth[-1], total_return=round(float(worth[-1] / worth[0] - 1), 6) if worth[0] else 0.0,
+                    realized=z.realized - a.realized, unrealized=z.unrealized - a.unrealized, worst_drop=drop(worth, worth[0]), finished=session.scalar(closed), won=session.scalar(closed.where(Position.got > Position.cost)),
+                    costs=z.fees_paid + z.slip_paid - a.fees_paid - a.slip_paid, decisions=sum(made.values()), acted=made.get("BUY", 0) + made.get("SELL", 0),
+                    markets={k: Phase(rounds=len(c), change=round(prod(c) - 1, 6)) for k, c in phases.items()})
 
 
 @router.get("/portfolios/{slug}/decisions")

@@ -5,6 +5,7 @@ Costs: FOMO's fee for each order, plus the price moving against us because the p
 import gzip
 import json
 import random
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -107,6 +108,7 @@ class Player:
     decided: int = 0
     fees: float = 0.0
     slips: float = 0.0
+    least: float = 10.0             # the smallest order
 
     def decide(self, at: datetime, action: str, why: str, pool: str | None = None, saw: dict[str, Any] | None = None) -> int:
         self.decided += 1
@@ -132,8 +134,11 @@ class Player:
         self.left[p.pool] = at
         self.done.append({"coin": p.name, "chain": p.chain, "bought": p.opened.isoformat(), "sold": at.isoformat(), "put": round(p.cost, 2), "got": round(got, 2), "move": round(price / p.price - 1, 4), "buy": p.why, "sell": why})
 
-    def play(self, r: Round) -> None:
-        before = self.decided
+    def stake(self, n: int) -> float:
+        """How many dollars order n is for."""
+        return self.value / SLOTS
+
+    def settle(self, r: Round) -> None:
         for p in list(self.held):                                       # 1. orders from the round before are filled, at the price of now
             s = r.seen.get(p.pool)
             if s:
@@ -148,14 +153,22 @@ class Player:
                     self.paid(p.sold_by or self.decide(r.at, "SELL", "The coin disappeared", p.pool), "WRITE_OFF", r.at, p, 0.0, 0.0)
         waiting, self.orders = self.orders, []
         for pool, ordered, why, n in waiting:
-            s, dollars = r.seen.get(pool), min(self.cash, self.value / SLOTS)
-            if s and r.at - ordered <= LATE and s.liquidity and s.liquidity >= MIN_POOL and dollars >= 10:
+            s, dollars = r.seen.get(pool), min(self.cash, self.stake(n))
+            if s and r.at - ordered <= LATE and s.liquidity and s.liquidity >= MIN_POOL and dollars >= self.least:
                 units = buy(dollars, s.price, s.liquidity)
                 self.cash -= dollars
                 self.held.append(Position(pool, s.name, s.chain, units, dollars, s.price, s.at, why, sell(units, s.price, s.liquidity), s.at, bought_by=n))
                 self.paid(n, "BUY", s.at, self.held[-1], s.price, -dollars, units * s.price, fee(dollars), dollars - fee(dollars) - units * s.price)
             else:
                 self.note("cancel", of=n, at=r.at, why="No price this round" if not s else "The next price came too late" if r.at - ordered > LATE else "The pool got too small" if not s.liquidity or s.liquidity < MIN_POOL else "Too little cash")
+
+    def worth_now(self, at: datetime) -> None:
+        held, cost = sum(p.worth for p in self.held), sum(p.cost for p in self.held)
+        self.note("value", at=at, cash=self.cash, holdings=held, realized=self.cash + cost - POT, unrealized=held - cost, fees=self.fees, slips=self.slips)
+
+    def play(self, r: Round) -> None:
+        before = self.decided
+        self.settle(r)
         for p in self.held:                                             # 2. decide what to sell
             s = r.seen.get(p.pool)
             if s and not p.selling:
@@ -177,9 +190,7 @@ class Player:
         if self.log is not None:
             if not self.orders and self.decided == before:
                 self.decide(r.at, "HOLD", f"Already holds {SLOTS} coins" if free <= 0 else "Too little cash" if self.cash < 10 else "No coin fits its rule now")
-            held = sum(p.worth for p in self.held)
-            cost = sum(p.cost for p in self.held)
-            self.note("value", at=r.at, cash=self.cash, holdings=held, realized=self.cash + cost - POT, unrealized=held - cost, fees=self.fees, slips=self.slips)
+        self.worth_now(r.at)
 
 
 def facts(s: Seen) -> dict[str, Any]:
@@ -211,7 +222,8 @@ class Played:
     ends: list[tuple[datetime, list[int]]]      # after each round: its time, and how long each bot's log was
 
 
-def simulate(rounds: list[Round]) -> Played:
+def simulate(rounds: list[Round], after: Callable[[Round, list[Player]], None] | None = None) -> Played:
+    """after: called when all bots have played a round. It may look at them, not change them."""
     bots, luck, ends = [Player(b, log=[]) for b in BOTS], controls(), []
     curve: dict[str, list[float]] = {b.id: [] for b in BOTS} | {"luck": []}
     times, last = [], None
@@ -223,6 +235,8 @@ def simulate(rounds: list[Round]) -> Played:
             continue
         for p in (*bots, *luck):
             p.play(r)
+        if after:
+            after(r, bots)
         last = r.at
         times.append(int(r.at.timestamp()))
         for p in bots:
@@ -261,9 +275,5 @@ def _of(paths: tuple[Path, ...]) -> Played:
     return simulate([read(p) for p in paths])
 
 
-def played(folder: Path) -> Played:
-    return _of(tuple(files(folder, START - timedelta(days=1))))
-
-
 def from_files(folder: Path) -> dict[str, Any]:
-    return summary(played(folder))
+    return summary(_of(tuple(files(folder, START - timedelta(days=1)))))
