@@ -87,20 +87,26 @@ def restore(session: Session, folder: Path, since: datetime | None = None) -> in
     return n
 
 
-def _load(session: Session, body: dict[str, Any]) -> None:
-    when, exact = (lambda v: v and datetime.fromisoformat(v)), (lambda v: None if v is None else Decimal(v))
-    runs, first = [], body["runs"][0]
-    for r in body["runs"]:
-        runs.append(IngestionRun(id=UUID(r["id"]), started_at=when(r["started_at"]), finished_at=when(r["finished_at"]), **{k: r[k] for k in RUN if k in r},
-                                 **store.ids(session, r["chain"], r["provider"])))
-        session.add(runs[-1])
-    session.flush()
+def load_pools(session: Session, body: dict[str, Any]) -> tuple[list[Pool], list[Asset]]:
+    when, first = (lambda v: v and datetime.fromisoformat(v)), body["runs"][0]
     at = when(first["started_at"])
     assets = [upsert_asset(session, c, a, provider=first["provider"], symbol=s, name=n, decimals=d, seen_at=at) for c, a, s, n, d in body["assets"]]
     pools = []
     for address, venue, base, quote, made, first_seen, until, found_by in body["pools"]:
         o = Observation(body["assets"][base][0], address, venue, Coin(assets[base].address), Coin(assets[quote].address), Decimal(1), pool_created_at=when(made))
         pools.append(store.add_pool(session, o, first["provider"], when(first_seen), when(until), found_by))
+    return pools, assets
+
+
+def _load(session: Session, body: dict[str, Any]) -> None:
+    when, exact = (lambda v: v and datetime.fromisoformat(v)), (lambda v: None if v is None else Decimal(v))
+    runs = []
+    for r in body["runs"]:
+        runs.append(IngestionRun(id=UUID(r["id"]), started_at=when(r["started_at"]), finished_at=when(r["finished_at"]), **{k: r[k] for k in RUN if k in r},
+                                 **store.ids(session, r["chain"], r["provider"])))
+        session.add(runs[-1])
+    session.flush()
+    pools, assets = load_pools(session, body)
     for row in body["snapshots"]:
         run, pool, asset, seen, *values = row
         fields = {k: v if k == "trades_24h" else exact(v) for k, v in zip(body["columns"][4:], values, strict=True)}

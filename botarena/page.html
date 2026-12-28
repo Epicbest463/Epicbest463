@@ -291,6 +291,7 @@ dialog::backdrop{background:#000000b8}
 .db{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s6);padding-top:var(--s5)}
 .db .folds{background:none;--pad:24px}
 .lead{font-size:18px}
+#mbmoney{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s7)}
 .dpart{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4)}
 .warn{background:var(--raised);border-radius:14px;padding:var(--s5)}
 td button[data-lc]{min-width:84px}td button[data-lc][aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -1033,6 +1034,14 @@ const mbState = b => !mb.rounds ? "Not started" : mb.over ? b.passed ? "Passed" 
 const mbTile = b => `<span class="tile plain">${ico(MBICON[b.id] || "bot")}</span>`, chainsOf = () => mbNet.map(c => esc(CH[c.chain] || c.chain)).join(", ");
 // The last thing it did: a buy it still holds, or a sale
 const mbLast = b => { const l = [...b.held.map(h => [Date.parse(h.bought), `Bought ${esc(h.coin)} on ${esc(CH[h.chain] || h.chain)}`]), ...b.trades.map(t => [Date.parse(t.sold), `Sold ${esc(t.coin)}, ${tl(t.got - t.put)}`])].sort((x, y) => y[0] - x[0])[0]; return l ? `${l[1]}, ${stamp(l[0])}` : "No trades yet"; };
+const DID = { BUY: "Buy", SELL: "Sell", HOLD: "Wait" }, ENDED = { WAITING: "Waits for the next price", FILLED: "Done", CANCELLED: "Cancelled" };
+// Its own money and every decision, also the ones to do nothing. These are simulated results on real prices.
+async function botMoney(id) {
+  let p, l; try { [p, l] = await Promise.all([MKT.portfolios().then(q => q.find(x => x.slug === id)), MKT.decisions(id)]); if (!p) throw 0; } catch { if ($("mbmoney")) tell("mbmoney", `<p class="note">Its money and decisions are not in this copy of the site yet.</p>`); return; }
+  if (!$("mbmoney") || $("mbmoney").dataset.id !== id) return; const d = p.decisions, n = +p.realized, u = +p.unrealized, all = d.BUY + d.SELL + d.HOLD;
+  tell("mbmoney", `<div class="dpart"><h3>Its own money</h3><dl class="facts">${rows([["Cash", usd(+p.cash)], ["Coins, if sold now", usd(+p.holdings)], ["Realized, from finished trades", plus(n)], ["Unrealized, from coins it holds", plus(u)], ["Fees paid", usd(+p.fees_paid)], ["Lost to small pools", usd(Math.max(0, +p.slip_paid))], ["Deepest fall from its high", pct(-p.worst_drop)]])}</dl><p class="note">Fake money on real prices. No other bot can use it. Money from a sale goes back to cash, and is only used again when a coin fits its rule.</p></div>
+  <div class="dpart"><h3>Its decisions</h3><p class="note">${all} so far: ${d.BUY} to buy, ${d.SELL} to sell, ${d.HOLD} to wait. Newest first.</p><ul class="log">${decisionLines(l).slice(0, 12).map(q => `<li><span><b>${DID[q.action]}${q.coin ? ` ${esc(q.coin)}` : ""}</b><small>${esc(q.why)}. ${q.times > 1 ? `${q.times} times, ${stamp(q.from)} to ${stamp(q.at)}` : stamp(q.at)}</small></span>${ENDED[q.outcome] ? `<span class="pill" style="flex:none">${ENDED[q.outcome]}</span>` : ""}</li>${q.more ? `<li><small class="note">Cancelled because: ${esc(q.more)}</small></li>` : ""}`).join("")}</ul></div>`);
+}
 async function marketBots(again) {
   if (!mb || again) { if (mbBusy) return; mbBusy = true; $("mbfail").hidden = true; $("mbbody").hidden = true; tell("mbkpi", ""); $("mbstate").textContent = "Loading the bots…";
     try { [mb, mbNet] = await Promise.all([MKT.bots(), MKT.overview().catch(() => [])]); } catch (e) { mb = null; $("mbstate").textContent = ""; $("mbfail").hidden = false; $("mbfail").innerHTML = `<div class="card"><b>The bots could not be loaded</b><p class="note">${esc(e.message.replace(/\.?$/, "."))}</p><button id="mbagain">Try again</button></div>`; return; } finally { mbBusy = false; } }
@@ -1047,9 +1056,10 @@ function marketBot(id) {
   const b = mb.bots.find(b => b.id === id), at = t => stamp(Date.parse(t)), part = (h, x) => `<div class="dpart"><h3>${h}</h3>${x}</div>`, chart = mb.times.length > 3; $("dlg").innerHTML = `${popHead(esc(b.name), `<small>${mbState(b)}</small>`, mbTile(b))}<div class="db"><p class="lead">${esc(b.why)}</p><div class="stats">${stats([["$100 is now", usd(b.value), pct(b.value / 100 - 1), tone(b.value - 100)], ["Beats", `${b.beat} of 100`, "random bots"], ["Finished trades", b.done, `Made money: ${b.done ? `${b.won} of ${b.done}` : "none yet"}`]])}</div>${chart ? `<div id="mbone"></div>` : ""}
   <div class="notes"><div><h3>When it buys</h3><p>${esc(b.buys)}.</p></div><div><h3>When it sells</h3><p>${esc(b.sells[0].toUpperCase() + b.sells.slice(1).replace(/, (?=after)/, ", or "))}. It checks once an hour.</p></div></div>
   ${part("Holding now", b.held.length ? `<ul class="log">${b.held.map(h => `<li><span><b>${esc(h.coin)}</b><small>${esc(CH[h.chain] || h.chain)}, bought ${at(h.bought)}</small></span>${tl(h.worth - h.put)}</li>`).join("")}</ul>` : `<p class="note">Nothing. It waits for a coin that fits its rule.</p>`)}
+  <div id="mbmoney"><p class="note">Loading its money and decisions…</p></div>
   ${part("Last trades", b.trades.length ? `<ul class="log">${b.trades.map(t => `<li><span><b>${esc(t.coin)}</b><small>${at(t.bought)} to ${at(t.sold)}. ${esc(t.sell)}</small></span>${tl(t.got - t.put)}</li>`).join("")}</ul>` : `<p class="note">None yet.</p>`)}
   ${part("What it needs to pass", `<ul class="log">${Object.entries(b.checks).map(([k, v]) => `<li><span>${esc(k)}</span><span class="pill ${v ? "good" : ""}" style="flex:none">${v ? "Yes" : mb.over ? "No" : "Not yet"}</span></li>`).join("")}</ul>`)}
-  ${part("More numbers", `<dl class="facts">${rows([["Average price change, before costs", b.move === null ? "None yet" : pct(b.move)], ["The same for random bots", mb.luck.move === null ? "None yet" : pct(mb.luck.move)], ...(skill(b) ? [["Specialization", skill(b)]] : []), ...(mbNet.length ? [["Networks", mbNet.map(c => CH[c.chain] || c.chain).join(", ")]] : [])])}</dl>`)}</div>`; popup(); $("dlg").scrollTop = 0;
+  ${part("More numbers", `<dl class="facts">${rows([["Average price change, before costs", b.move === null ? "None yet" : pct(b.move)], ["The same for random bots", mb.luck.move === null ? "None yet" : pct(mb.luck.move)], ...(skill(b) ? [["Specialization", skill(b)]] : []), ...(mbNet.length ? [["Networks", mbNet.map(c => CH[c.chain] || c.chain).join(", ")]] : [])])}</dl>`)}</div>`; popup(); $("dlg").scrollTop = 0; $("mbmoney").dataset.id = id; botMoney(id);
   if (chart) lines($("mbone"), [{ n: b.name, v: mb.curve[id], split: 100 }, { n: "Middle random bot", v: mb.curve.luck, c: "var(--dim)" }], { base: 100, fmt: dollars, t: i => mb.times[i] * 1000, when: stamp, tall: 260 });
 }
 function dataPage() {

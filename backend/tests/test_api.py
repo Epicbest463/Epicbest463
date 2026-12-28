@@ -207,4 +207,4 @@ def test_the_market_bots(api):
 
 def test_every_address_of_the_brief_is_there_and_nothing_trades():
     paths = app.openapi()["paths"]
-    assert len(paths) == 21 and not [p for p in paths if any(w in p for w in ("order", "trade", "wallet", "swap", "buy", "sell"))]
+    assert len(paths) == 24 and not [p for p in paths if any(w in p for w in ("order", "trade", "wallet", "swap", "buy", "sell"))]

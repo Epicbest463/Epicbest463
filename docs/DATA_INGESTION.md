@@ -5,6 +5,7 @@
 | Prices now | Hourly | `backend/scripts/collect.sh` | `data/market/...`, `botarena/jobs/market.json` |
 | Past prices | Daily, 7 days back, 1 hour candles | `backend/scripts/candles.sh` | `data/candles/...`, `botarena/jobs/candles.json` |
 | Which chains the providers have | Once a day, with the hourly round | `python -m app.discover` | `data/providers.json`, `botarena/jobs/chains.json` |
+| What the bots decided | After every hourly round | `python -m app.portfolios.run` | `data/portfolios/...`, `botarena/jobs/portfolios.json` |
 
 `python -m app.backfill` has the same options for other timeframes (`5m`, `15m`, `1h`, `4h`, `1d`), chains and periods. Running it again saves nothing twice.
 

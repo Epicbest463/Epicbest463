@@ -16,6 +16,18 @@ PostgreSQL 16 or newer. Models: `backend/app/models.py`. Migrations: `backend/mi
 | `data_quality_checks` | Every problem, with the record as it arrived | Problem |
 | `datasets` | Fixed selections: definition, checksum, row count, known limits | Name + version |
 
+Simulated results have their own tables. Market tables never point at them.
+
+| Table | Holds | One row per |
+|---|---|---|
+| `portfolios` | One pot of fake money: a bot's, later also the collective's | Portfolio |
+| `decisions` | Every choice to buy, sell or do nothing, with the reason, the numbers it saw and how it ended | Portfolio + number |
+| `positions` | A coin held by one portfolio: units, cost, what it brought | Portfolio + the decision that opened it |
+| `simulated_trades` | A filled order: real price, fee, money lost to a small pool, cash after | Portfolio + decision |
+| `portfolio_values` | Cash, holdings, realized, unrealized and costs | Portfolio + round |
+
+They are made again from the files after every round, all or nothing.
+
 `GET /ingestion/jobs` shows a job's `processed` (received), `saved`, `rejected` (unusable) and `missing` (left out of a good answer).
 
 ## What the database itself refuses
@@ -23,6 +35,8 @@ PostgreSQL 16 or newer. Models: `backend/app/models.py`. Migrations: `backend/mi
 - A `SUCCESS` with errors or with nothing saved, a `PARTIAL_SUCCESS`, `FAILED` or `SKIPPED` without a reason, a finished job without an end time.
 - Candles with a high below or a low above another price, prices at or below zero, NaN, infinity, negative volume, unknown timeframes.
 - The same observation or candle twice, the same address twice on one chain, a pool of one coin.
+- A trade that uses another portfolio's decision or coin, an order filled twice, the same coin held twice by one portfolio, cash below zero.
+- A value where cash + holdings is not start + realized + unrealized, a trade whose fee and loss don't explain the money.
 
 ## Migrations
 
@@ -30,4 +44,4 @@ PostgreSQL 16 or newer. Models: `backend/app/models.py`. Migrations: `backend/mi
     alembic downgrade -1       # one step back
     alembic check              # do the models and the migrations agree?
 
-`0001` makes all tables, `0002` adds the settings of a job, `0003` the chains of each provider. The tests go down to nothing and up again. Monthly parts of `market_candles` are made when needed (`app/partitions.py`).
+`0001` makes all tables, `0002` adds the settings of a job, `0003` the chains of each provider, `0004` the simulated portfolios. The tests go down to nothing and up again. Monthly parts of `market_candles` are made when needed (`app/partitions.py`).

@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import (BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, MetaData, Numeric, String, Text,
+from sqlalchemy import (BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, MetaData, Numeric, String, Text,
                         UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -220,3 +220,93 @@ class DataQualityCheck(Base):
     reason: Mapped[str]
     record: Mapped[dict[str, Any] | None]
     created_at: Mapped[datetime] = created()
+
+
+# Everything below is SIMULATED. Real market data is only in the tables above, and nothing here is ever written back to them.
+
+class Portfolio(Base):
+    """Fake money that belongs to one bot, or to the collective. No two portfolios ever share a dollar."""
+    __tablename__ = "portfolios"
+    __table_args__ = (one_of("kind", ("bot", "collective")), amount("start_cash", ">"))
+    id: Mapped[uuid.UUID] = key()
+    slug: Mapped[str] = mapped_column(String(32), unique=True)
+    kind: Mapped[str] = mapped_column(String(12))
+    name: Mapped[str]
+    specialization: Mapped[str]
+    start_cash: Mapped[Decimal]
+    start_at: Mapped[datetime]
+
+
+class Decision(Base):
+    """Every choice, also the choice to do nothing. saw = the market numbers it had at that moment."""
+    __tablename__ = "decisions"
+    __table_args__ = (
+        one_of("action", ("BUY", "SELL", "HOLD")), one_of("outcome", ("WAITING", "FILLED", "CANCELLED", "NONE")),
+        CheckConstraint("(action = 'HOLD') = (pool_id IS NULL)", name="hold_has_no_coin"), CheckConstraint("(action = 'HOLD') = (outcome = 'NONE')", name="hold_has_no_outcome"),
+        CheckConstraint("(outcome = 'CANCELLED') = (outcome_why IS NOT NULL)", name="cancelled_has_reason"), CheckConstraint("n > 0", name="n"), Index(None, "decided_at"))
+    portfolio_id: Mapped[uuid.UUID] = ref("portfolios.id", primary_key=True)
+    n: Mapped[int] = mapped_column(primary_key=True)
+    decided_at: Mapped[datetime]
+    action: Mapped[str] = mapped_column(String(8))
+    pool_id: Mapped[uuid.UUID | None] = ref("pools.id")
+    why: Mapped[str]
+    saw: Mapped[dict[str, Any] | None]
+    outcome: Mapped[str] = mapped_column(String(10))
+    outcome_why: Mapped[str | None]
+
+
+class Position(Base):
+    """A coin held by one portfolio. Opened by one of its own decisions."""
+    __tablename__ = "positions"
+    __table_args__ = (
+        ForeignKeyConstraint(["portfolio_id", "opened_by"], ["decisions.portfolio_id", "decisions.n"], name="fk_positions_own_decision"), amount("units", ">"), amount("cost", ">"), amount("got"),
+        CheckConstraint("(closed_at IS NULL) = (got IS NULL)", name="closed"), CheckConstraint("closed_at >= opened_at", name="order"),
+        Index("uq_positions_open", "portfolio_id", "pool_id", unique=True, postgresql_where=text("closed_at IS NULL")))
+    portfolio_id: Mapped[uuid.UUID] = ref("portfolios.id", primary_key=True)
+    opened_by: Mapped[int] = mapped_column(primary_key=True)
+    pool_id: Mapped[uuid.UUID] = ref("pools.id")
+    units: Mapped[Decimal]
+    cost: Mapped[Decimal]          # everything paid, fee included
+    opened_at: Mapped[datetime]
+    closed_at: Mapped[datetime | None]
+    got: Mapped[Decimal | None]    # everything received, after the fee
+
+
+class SimulatedTrade(Base):
+    """One filled order. The keys make it impossible to use another portfolio's decision or coin, or to fill an order twice."""
+    __tablename__ = "simulated_trades"
+    __table_args__ = (
+        ForeignKeyConstraint(["portfolio_id", "decision_n"], ["decisions.portfolio_id", "decisions.n"], name="fk_simulated_trades_own_decision"), ForeignKeyConstraint(["portfolio_id", "opened_by"], ["positions.portfolio_id", "positions.opened_by"], name="fk_simulated_trades_own_position"),
+        one_of("side", ("BUY", "SELL", "WRITE_OFF")), amount("price_usd"), amount("units", ">"), amount("value_usd"), amount("fee_usd"), amount("slip_usd", ">= -0.000001 AND slip_usd + 0.000001 >="), amount("cash_after"),
+        CheckConstraint("(side = 'BUY') = (cash_change < 0)", name="direction"),
+        CheckConstraint("side = 'BUY' OR abs(value_usd - fee_usd - slip_usd - cash_change) < 0.000001", name="sale_adds_up"),
+        CheckConstraint("side <> 'BUY' OR abs(value_usd + fee_usd + slip_usd + cash_change) < 0.000001", name="purchase_adds_up"), Index(None, "traded_at"))
+    portfolio_id: Mapped[uuid.UUID] = ref("portfolios.id", primary_key=True)
+    decision_n: Mapped[int] = mapped_column(primary_key=True)
+    opened_by: Mapped[int]
+    side: Mapped[str] = mapped_column(String(10))
+    traded_at: Mapped[datetime]
+    price_usd: Mapped[Decimal]     # the real price a source gave
+    units: Mapped[Decimal]
+    value_usd: Mapped[Decimal]
+    fee_usd: Mapped[Decimal]
+    slip_usd: Mapped[Decimal]      # lost because a small pool gives a worse price
+    cash_change: Mapped[Decimal]
+    cash_after: Mapped[Decimal]
+
+
+class PortfolioValue(Base):
+    """What a portfolio had after each round. The check makes sure no money appears from nowhere or is counted twice."""
+    __tablename__ = "portfolio_values"
+    __table_args__ = (
+        amount("cash"), amount("holdings"), amount("fees_paid"), amount("slip_paid", ">= -0.000001 AND slip_paid + 0.000001 >="),
+        CheckConstraint("abs(cash + holdings - start_cash - realized - unrealized) < 0.000001", name="adds_up"))
+    portfolio_id: Mapped[uuid.UUID] = ref("portfolios.id", primary_key=True)
+    at: Mapped[datetime] = mapped_column(primary_key=True)
+    start_cash: Mapped[Decimal]
+    cash: Mapped[Decimal]
+    holdings: Mapped[Decimal]      # what selling everything now would bring, after costs
+    realized: Mapped[Decimal]
+    unrealized: Mapped[Decimal]
+    fees_paid: Mapped[Decimal]
+    slip_paid: Mapped[Decimal]

@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert"; import e from "./engine.mjs";
-const { marketApi, marketRow, marketLine, marketOld } = e, q = (provider, price, more = {}) => ({ provider, asset_id: "a", seen_at: "2026-12-27T06:00:00Z", price_usd: price, liquidity_usd: "0", volume_24h_usd: null, change_24h_pct: "-50", ...more });
+const { marketApi, marketRow, marketLine, marketOld, decisionLines } = e, q = (provider, price, more = {}) => ({ provider, asset_id: "a", seen_at: "2026-12-27T06:00:00Z", price_usd: price, liquidity_usd: "0", volume_24h_usd: null, change_24h_pct: "-50", ...more });
 const pool = (quotes, id = "p") => ({ id, chain: "base", base: { id: "a", symbol: "CAT", address: "0xabc" }, quote: { id: "b", symbol: "USD" }, quotes });
 const saved = { at: "2026-12-27T06:00:00Z", answers: { "/markets/trending": { data: [pool([q("geckoterminal", "2")])] }, "/chains": { data: [{ slug: "base" }] } }, candles: { p: [[3600, 1, 3, 1, 2, null]] } };
 const answer = (body, ok = true) => async url => (answer.url = url, { ok, json: async () => body });
@@ -23,4 +23,9 @@ test("old is old, and gaps in a chart are counted", () => {
   assert.ok(marketOld(null, 1) && marketOld(1, 4 * 36e5) && !marketOld(1, 36e5));
   assert.deepEqual(marketLine([{ open_time: "1970-01-01T03:00:00Z", close: "5" }, { open_time: "1970-01-01T00:00:00Z", close: "2" }]), { t: [0, 36e5, 72e5, 108e5], v: [2, 2, 2, 5], empty: 2 });
   assert.deepEqual(marketLine([]), { t: [], v: [], empty: 0 });
+});
+test("doing nothing for hours is one line, and orders never are", () => {
+  const d = (n, action, why, more = {}) => ({ n, at: `2026-12-28T0${n}:00:00Z`, action, coin: action === "HOLD" ? null : "CAT", chain: null, why, outcome: action === "HOLD" ? "NONE" : "FILLED", outcome_why: null, ...more });
+  const l = decisionLines([d(6, "HOLD", "a"), d(5, "HOLD", "a"), d(4, "HOLD", "b"), d(3, "SELL", "x"), d(2, "BUY", "y"), d(1, "BUY", "y")]);
+  assert.deepEqual(l.map(q => [q.action, q.times]), [["HOLD", 2], ["HOLD", 1], ["SELL", 1], ["BUY", 1], ["BUY", 1]]); assert.equal(l[0].from, Date.parse("2026-12-28T05:00:00Z")); assert.deepEqual(decisionLines([]), []);
 });

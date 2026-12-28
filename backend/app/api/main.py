@@ -8,14 +8,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException as AnyHTTPException
 
-from app.api import jobs, markets, research, system
+from app.api import jobs, markets, portfolios, research, system
 from app.api.schemas import ErrorOut
 from app.config import settings
 
 ERRORS = {code: {"model": ErrorOut} for code in (404, 409, 422, 503)}
 CODES = {404: "not_found", 405: "not_allowed", 409: "busy", 422: "invalid_request", 503: "unavailable"}
 app = FastAPI(title="Market data", version="1.0.0", description="Crypto market data for research. It cannot trade.")
-for module in (system, markets, jobs, research):
+for module in (system, markets, jobs, research, portfolios):
     app.include_router(module.router, responses=ERRORS)
 
 

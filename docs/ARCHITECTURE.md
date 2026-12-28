@@ -27,6 +27,7 @@ Everything here is research with fake money. No part can trade, and none may be 
 | `app/validate` | Candle checks. Pure functions | Everything else |
 | `app/datasets` | Fixed, versioned selections with a checksum | Who uses them |
 | `app/bots` | Frozen rules and the replay | The database and the API |
+| `app/portfolios` | The record of every simulated decision: `ledger` (files), `store` (database) | How a bot decides |
 | `app/api` | Questions and answers, `/api/v1` | How data was collected |
 | `botarena/market.js` | The only place on the site that knows where market data comes from | How it is shown |
 
@@ -37,7 +38,7 @@ Everything here is research with fake money. No part can trade, and none may be 
 3. **No Redis, Celery or TimescaleDB.** A round is about 25 requests and the providers' free limit is the slow part. Jobs run from a schedule, or in the background of the API process. Reconsider with a second worker, or when a query takes over a second.
 4. **A job that isn't clean can't say SUCCESS.** The database refuses it.
 5. **Nothing is repaired or filled in.** Bad records are kept beside the reason. Missing is null, zero is zero.
-6. **Bots are replayed from the files every time.** There is no saved bot state that could be wrong or edited.
+6. **Bots are replayed from the files every time.** What they decided is also written down, one file per round in `data/portfolios`. If a replay says something else than the record with the same market data, the job fails and writes nothing. If older market data came in later, the rounds after it are worked out again and `revisions.jsonl` says so.
 7. **The API has no sign-in,** so it must listen only on `127.0.0.1`. Add sign-in and limits before hosting it.
 
 ## For the AI research part later
