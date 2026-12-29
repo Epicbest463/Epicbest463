@@ -1,6 +1,6 @@
 {
  "dexscreener": {
-  "checked_at": "2026-12-28T23:53:46.378154+00:00",
+  "checked_at": "2026-12-29T20:52:52.901801+00:00",
   "whole": false,
   "chains": {
    "arbitrum": "Arbitrum",
@@ -14,7 +14,7 @@
   }
  },
  "geckoterminal": {
-  "checked_at": "2026-12-28T23:53:42.787530+00:00",
+  "checked_at": "2026-12-29T20:52:49.321956+00:00",
   "whole": true,
   "chains": {
    "0g": "0G",
@@ -96,6 +96,7 @@
    "glmr": "Moonbeam",
    "goat": "Goat",
    "godwoken": "Godwoken",
+   "graphene": "Graphene",
    "graphlinq-chain": "GraphLinq Chain",
    "grx-chain": "GRX Chain",
    "haqq-network": "Haqq Network",
