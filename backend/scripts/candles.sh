@@ -9,5 +9,7 @@ trap 'c=$?; if [ $c != 0 ] && [ $DONE = 0 ]; then node scripts/failed.mjs "$REPO
 . scripts/ready.sh
 STEP="downloading"; DONE=1
 "$VENV/bin/python" -m app.backfill --data ../data --report "$REPORT" "$@" && OK=0 || OK=$?
+# The bots' decisions of the newest hourly rounds, or the website's copy would show older ones here. Prices matter more, so trouble here only goes in its own report.
+"$VENV/bin/python" -m app.portfolios.run --data ../data --report ../botarena/jobs/portfolios.json || true
 "$VENV/bin/python" -m app.export ../botarena/market.json || { rm -f ../botarena/market.json; echo "MARKET EXPORT FAILED"; [ $OK != 0 ] || OK=1; }
 exit $OK
