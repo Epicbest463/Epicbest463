@@ -1,6 +1,6 @@
 {
  "dexscreener": {
-  "checked_at": "2026-12-30T17:54:44.547659+00:00",
+  "checked_at": "2026-12-31T14:55:42.500126+00:00",
   "whole": false,
   "chains": {
    "arbitrum": "Arbitrum",
@@ -14,7 +14,7 @@
   }
  },
  "geckoterminal": {
-  "checked_at": "2026-12-30T17:54:40.962969+00:00",
+  "checked_at": "2026-12-31T14:55:38.931888+00:00",
   "whole": true,
   "chains": {
    "0g": "0G",
